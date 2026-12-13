@@ -46,3 +46,9 @@ server.log
 /skills/
 /tool-results/
 .zscripts/
+masarx-front-production.zip
+*.zip
+
+.env.real
+.env
+.env.local

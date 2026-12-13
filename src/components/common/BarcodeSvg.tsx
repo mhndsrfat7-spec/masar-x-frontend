@@ -1,93 +1,80 @@
 "use client";
 
 import { useTranslation } from "@/i18n";
-
-/**
- * Lightweight Code128-like SVG barcode generator (no external deps).
- */
+import { encodeCode128B } from "@/lib/code128";
 
 interface BarcodeSvgProps {
-  /** The value to encode (typically the tracking number). */
+  /** The exact shipment tracking/reference value to encode. */
   value: string;
-  /** Rendered width in px (height is auto). Default 320. */
+  /** Rendered width in CSS pixels. The SVG scales without clipping. */
   width?: number;
-  /** Bar height in px. Default 64. */
+  /** Bar height in CSS pixels. */
   height?: number;
-  /** Show the human-readable value below the bars. Default true. */
+  /** Show the human-readable value below the bars. */
   showText?: boolean;
-  /** Optional className for the SVG. */
   className?: string;
 }
 
 export function BarcodeSvg({
   value,
-  width = 320,
-  height = 64,
+  width = 360,
+  height = 72,
   showText = true,
   className,
 }: BarcodeSvgProps) {
   const { t } = useTranslation();
+  const encoded = encodeCode128B(value);
 
-  if (!value) return null;
-
-  // Build a deterministic bar pattern from the string.
-  const bars: { x: number; w: number; black: boolean }[] = [];
-  let cursor = 8; // quiet zone (8 units)
-  const unitWidth = (width - 16) / (value.length * 6); // 6 units per char average
-
-  // Start bar (always black, 2 units wide)
-  bars.push({ x: cursor, w: unitWidth * 2, black: true });
-  cursor += unitWidth * 2;
-  bars.push({ x: cursor, w: unitWidth, black: false });
-  cursor += unitWidth;
-
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    const w1 = ((code % 4) + 1) * unitWidth;
-    const w2 = (((code >> 2) % 3) + 1) * unitWidth;
-    const w3 = (((code >> 4) % 4) + 1) * unitWidth;
-    bars.push({ x: cursor, w: w1, black: true });
-    cursor += w1;
-    bars.push({ x: cursor, w: w2, black: false });
-    cursor += w2;
-    bars.push({ x: cursor, w: w3, black: true });
-    cursor += w3;
-    // Inter-char gap
-    bars.push({ x: cursor, w: unitWidth, black: false });
-    cursor += unitWidth;
+  if (!encoded) {
+    return (
+      <span className={className} role="img" aria-label={t("awbModal.barcodeUnavailableAria")}>
+        {value}
+      </span>
+    );
   }
 
-  // Stop bar
-  bars.push({ x: cursor, w: unitWidth * 3, black: true });
+  const quietZone = 10;
+  let cursor = quietZone;
+  let isBar = true;
+  const bars: Array<{ x: number; width: number }> = [];
 
-  const totalHeight = showText ? height + 18 : height;
+  encoded.patterns.forEach((pattern) => {
+    Array.from(pattern).forEach((digit) => {
+      const elementWidth = Number(digit);
+      if (isBar) bars.push({ x: cursor, width: elementWidth });
+      cursor += elementWidth;
+      isBar = !isBar;
+    });
+  });
+
+  const totalHeight = showText ? height + 22 : height;
 
   return (
     <svg
       width={width}
       height={totalHeight}
-      viewBox={`0 0 ${width} ${totalHeight}`}
+      viewBox={`0 0 ${encoded.moduleCount} ${totalHeight}`}
+      preserveAspectRatio="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
       aria-label={t("awbModal.barcodeAria", { value })}
+      shapeRendering="crispEdges"
+      style={{ display: "block", maxWidth: "100%", height: "auto" }}
     >
-      <rect width={width} height={totalHeight} fill="white" />
-      {bars
-        .filter((b) => b.black)
-        .map((b, i) => (
-          <rect key={i} x={b.x} y={0} width={b.w} height={height} fill="black" />
-        ))}
+      <rect width={encoded.moduleCount} height={totalHeight} fill="#fff" />
+      {bars.map((bar, index) => (
+        <rect key={index} x={bar.x} y={0} width={bar.width} height={height} fill="#000" />
+      ))}
       {showText && (
         <text
-          x={width / 2}
-          y={height + 14}
+          x={encoded.moduleCount / 2}
+          y={height + 16}
           textAnchor="middle"
-          fontSize="13"
+          fontSize="12"
           fontWeight="700"
           fontFamily="monospace"
-          fill="black"
-          letterSpacing="2"
+          fill="#000"
         >
           {value}
         </text>

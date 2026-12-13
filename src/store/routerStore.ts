@@ -4,6 +4,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type RouteName =
+  | "landing"
+  | "splash"
+  | "onboarding"
   | "login"
   | "register"
   | "dashboard"
@@ -21,6 +24,7 @@ export type RouteName =
   | "tracking"
   | "notifications"
   | "profile"
+  | "more"
   | "settings";
 
 export interface RouteParams {
@@ -35,7 +39,9 @@ export interface RouteParams {
 interface RouterState {
   route: RouteName;
   params: RouteParams;
+  pendingRoute: { route: RouteName; params: RouteParams } | null;
   navigate: (route: RouteName, params?: RouteParams) => void;
+  setPendingRoute: (destination: { route: RouteName; params: RouteParams } | null) => void;
   back: () => void;
   history: Array<{ route: RouteName; params: RouteParams }>;
 }
@@ -45,7 +51,9 @@ export const useRouterStore = create<RouterState>()(
     (set, get) => ({
       route: "login",
       params: {},
+      pendingRoute: null,
       history: [],
+      setPendingRoute: (destination) => set({ pendingRoute: destination }),
       navigate: (route, params = {}) =>
         set((st) => ({
           history: [

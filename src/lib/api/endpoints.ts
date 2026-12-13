@@ -71,6 +71,8 @@ export const Endpoints = {
     balance: "/wallet",
     transactions: "/wallet/transactions",
     topup: "/wallet/topup",
+    topupIntent: "/wallet/topup/intent",
+    topupVerify: (id: string) => `/wallet/topup/${encodeURIComponent(id)}/verify`,
     topupStatus: (id: string) => `/wallet/topup/${encodeURIComponent(id)}`,
     topupBankTransfer: "/wallet/topup/bank-transfer",
     topupBankTransferInstructions: "/wallet/topup/bank-transfer/instructions",
@@ -85,6 +87,10 @@ export const Endpoints = {
   notifications: {
     list: "/notifications",
     read: "/notifications/read",
+    vapidPublicKey: "/notifications/vapid-public-key",
+    pushSubscribe: "/notifications/push-subscribe",
+    pushUnsubscribe: "/notifications/push-unsubscribe",
+    pushStatus: "/notifications/push-status",
   },
   uploads: {
     presign: "/uploads/presign",

@@ -56,7 +56,7 @@ export function AddressLookupPage() {
     }
   };
 
-  const useContact = (target: ShipmentContactTarget) => {
+  const applyContact = (target: ShipmentContactTarget) => {
     if (!result?.contact) return;
     setPrefill(result.contact, target, result.code);
     navigate("create-shipment");
@@ -133,8 +133,8 @@ export function AddressLookupPage() {
               <Detail label={t("addressLookupPage.recordIdLabel")} value={contact.id} dir="ltr" />
             </div>
             <div className="flex flex-col sm:flex-row gap-2 border-t border-border pt-4">
-              <Button onClick={() => useContact("sender")} className="gap-2 flex-1"><ArrowLeftRight className="h-4 w-4" /> {t("addressLookupPage.useAsSenderBtn")}</Button>
-              <Button onClick={() => useContact("receiver")} variant="outline" className="gap-2 flex-1"><ArrowLeftRight className="h-4 w-4" /> {t("addressLookupPage.useAsReceiverBtn")}</Button>
+              <Button onClick={() => applyContact("sender")} className="gap-2 flex-1"><ArrowLeftRight className="h-4 w-4" /> {t("addressLookupPage.useAsSenderBtn")}</Button>
+              <Button onClick={() => applyContact("receiver")} variant="outline" className="gap-2 flex-1"><ArrowLeftRight className="h-4 w-4" /> {t("addressLookupPage.useAsReceiverBtn")}</Button>
             </div>
             <p className="text-[11px] text-muted-foreground flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {t("addressLookupPage.prefillNote")}</p>
           </CardContent>

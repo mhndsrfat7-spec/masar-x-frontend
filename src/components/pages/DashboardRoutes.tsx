@@ -17,6 +17,7 @@ import { InvoicesPage } from "@/components/pages/InvoicesPage";
 import { TrackingPage } from "@/components/pages/TrackingPage";
 import { NotificationsPage } from "@/components/pages/NotificationsPage";
 import { ProfilePage } from "@/components/pages/ProfilePage";
+import { MorePage } from "@/components/pages/MorePage";
 
 /**
  * Renders the currently active dashboard route inside the shared dashboard
@@ -64,6 +65,8 @@ function RouteRenderer({ route }: { route: string }) {
       return <NotificationsPage />;
     case "profile":
       return <ProfilePage />;
+    case "more":
+      return <MorePage />;
     default:
       return <DashboardPage />;
   }

@@ -1,0 +1,41 @@
+# ════════════════════════════════════════════════════════════════════
+# Masar X — Frontend (msarex.com) — docker-compose للنشر على سيرفرك
+# الملف: /root/masarx-front/docker-compose.yml
+#
+# التشغيل:
+#   docker compose up -d --build
+#
+# ملاحظات:
+#   - المنفذ 8084 (حر على 169.58.114.92 — لا يتعارض مع أي مشروع)
+#   - BACKEND_URL يُقرأ وقت التشغيل (server-side فقط) — لا يظهر للمتصفح
+#   - NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY يُخبز وقت البناء — عدّله وأعد البناء عند التحويل للمباشر
+# ════════════════════════════════════════════════════════════════════
+
+services:
+  front:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_MODE: "real"
+        # pk_test_... للاختبار — بدّلها إلى pk_live_... عند الإطلاق ثم أعد البناء
+        NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY: "pk_test_nswK4caZJPSQDFMyu2rWsHAFWiaou2mDKAsy2EcW"
+    image: masarx-front:latest
+    container_name: masarx-front
+    restart: unless-stopped
+    environment:
+      # عنوان الباك إند كما يراه الخادم — عبر النطاق الرسمي (بعد deploy.sh)
+      BACKEND_URL: "https://api.msarex.com"
+      # بديل مؤقت قبل إصدار الشهادة:
+      # BACKEND_URL: "http://169.58.114.92:8083"
+      NODE_ENV: production
+      PORT: 3000
+      TZ: Asia/Riyadh
+    ports:
+      - "8084:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s

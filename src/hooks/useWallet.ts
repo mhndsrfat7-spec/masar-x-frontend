@@ -10,17 +10,17 @@ import {
   subscribeSwr,
   SwrStaleTime,
 } from "@/lib/api/swrCache";
-import type { Wallet, WalletTransaction } from "@/types/api";
+import type { Wallet, WalletTransaction, WalletTransactionPage } from "@/types/api";
 import { ApiClientError } from "@/lib/api/client";
 
-function unwrapList<T>(
-  r: T[] | { data: T[] } | undefined | null
-): T[] {
-  if (!r) return [];
-  if (Array.isArray(r)) return r;
-  if (Array.isArray((r as { data?: T[] }).data))
-    return (r as { data: T[] }).data;
-  return [];
+function getPageData(r: WalletTransaction[] | WalletTransactionPage | undefined | null) {
+  if (Array.isArray(r)) return { data: r, totalPages: 1 };
+  const data = Array.isArray(r?.data) ? r.data : [];
+  const rawPages = r?.meta?.totalPages ?? r?.pagination?.totalPages;
+  const totalPages = typeof rawPages === "number" && Number.isFinite(rawPages)
+    ? Math.max(1, Math.floor(rawPages))
+    : 1;
+  return { data, totalPages };
 }
 
 const WALLET_KEY = (token: string) => `wallet:${token}`;
@@ -69,10 +69,17 @@ export function useWallet(token: string | null) {
         fetchSwr(
           WALLET_TX_KEY(token),
           async () => {
-            const r = await walletApi.transactions(token);
-            return unwrapList<WalletTransaction>(
-              r as WalletTransaction[] | { data: WalletTransaction[] }
+            const first = getPageData(await walletApi.transactions(token, { page: 1, limit: 5 }));
+            if (first.totalPages <= 1) return first.data;
+            const pages = await Promise.all(
+              Array.from({ length: Math.min(first.totalPages - 1, 49) }, (_, index) =>
+                walletApi.transactions(token, { page: index + 2, limit: 5 })
+              )
             );
+            return [
+              ...first.data,
+              ...pages.flatMap((page) => getPageData(page).data),
+            ];
           },
           SwrStaleTime.LIVE
         ),
@@ -87,7 +94,7 @@ export function useWallet(token: string | null) {
   useEffect(() => {
     if (!token) return;
     if (isStale(WALLET_KEY(token)) || isStale(WALLET_TX_KEY(token))) {
-      void reload();
+      queueMicrotask(() => { void reload(); });
     }
   }, [token, reload]);
 
@@ -104,3 +111,4 @@ export function useWallet(token: string | null) {
     },
   };
 }
+

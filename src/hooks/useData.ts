@@ -82,7 +82,7 @@ export function useCustomers(token: string | null) {
     if (!token) return;
     // Only fetch if stale or missing
     if (isStale(CUSTOMERS_KEY(token))) {
-      void reload();
+      queueMicrotask(() => { void reload(); });
     }
   }, [token, reload]);
 
@@ -141,7 +141,7 @@ export function useInvoices(token: string | null) {
   useEffect(() => {
     if (!token) return;
     if (isStale(INVOICES_KEY(token))) {
-      void reload();
+      queueMicrotask(() => { void reload(); });
     }
   }, [token, reload]);
 
@@ -201,7 +201,7 @@ export function useNotifications(token: string | null) {
   useEffect(() => {
     if (!token) return;
     if (isStale(NOTIFS_KEY(token))) {
-      void reload();
+      queueMicrotask(() => { void reload(); });
     }
   }, [token, reload]);
 
@@ -289,7 +289,7 @@ export function usePublicData() {
 
   useEffect(() => {
     if (isStale(CITIES_KEY) || isStale(CARRIERS_KEY)) {
-      void reload();
+      queueMicrotask(() => { void reload(); });
     }
   }, [reload]);
 

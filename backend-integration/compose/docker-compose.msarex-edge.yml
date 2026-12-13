@@ -1,0 +1,48 @@
+# ════════════════════════════════════════════════════════════════════
+# docker-compose.msarex-edge.yml — مسار إكس: طبقة الحافة + تهيئة القاعدة
+# ════════════════════════════════════════════════════════════════════
+# يُدمج فوق docker-compose.prod.yml الأصلي دون تعديله إطلاقاً:
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.msarex-edge.yml up -d --build app
+#
+# ماذا يفعل:
+#   1) يعطّل خدمتي nginx و certbot الداخليتين — لأن الحافة العامة على
+#      هذا السيرفر هي nginx المضيف (Host) الذي يشاركه كل المشاريع،
+#      وبذلك لا يحتكر مسار إكس منافذ 80/443 ولا ينشغب على أي مشروع.
+#   2) يضيف خدمة init أحادية التشغيل (restart: "no") تستخدم مرحلة
+#      builder من نفس Dockerfile (تحتوي prisma + tsx + كامل الكود)
+#      لتنفيذ: prisma db push (إنشاء/مزامنة الجداول) ثم seed (البذور)
+#      — كلها idempotent وآمنة للتكرار.
+# ════════════════════════════════════════════════════════════════════
+
+services:
+  nginx:
+    # معطّلة: الحافة العامة يديرها nginx المضيف (80/443 مشتركة بين المشاريع)
+    profiles: ["msarex-disabled"]
+
+  certbot:
+    # معطّلة: الشهادة يديرها certbot المضيف مع تجديد تلقائي عبر systemd
+    profiles: ["msarex-disabled"]
+
+  init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-masarx}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-masarx}?schema=public&connection_limit=20&pool_timeout=10
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      NODE_ENV: production
+    # 1) إنشاء/مزامنة الجداول من schema.postgres.prisma (idempotent)
+    # 2) البذور: المناطق والمدن + شركات الشحن + الأدوار والأدمن + الإعدادات (upsert)
+    command: sh -c "npx prisma db push --schema prisma/schema.postgres.prisma --skip-generate --accept-data-loss && npx tsx src/seeds/seed.ts"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - masarx-net
+    restart: "no"

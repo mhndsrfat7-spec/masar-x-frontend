@@ -41,10 +41,11 @@ import type {
   PasswordResetRequest,
   QuoteRequest,
   QuoteResponse,
+  BankTransferTopupRequest,
+  MoyasarTopupRequest,
   Shipment,
   ShipmentStats,
   StoreInfo,
-  TopupRequest,
   TopupResult,
   TrackingResult,
   UserProfile,
@@ -110,18 +111,19 @@ export const mockApi = {
       await delay();
       return ok({
         ok: true,
-        message: "تم إرسال رمز التحقق (وضع التجربة: استخدم 1234)",
+        message: "تم إرسال رمز التحقق (وضع التجربة: استخدم 123456)",
         expiresInSec: 300,
       });
     },
     async verifyOtp(phone: string, code: string, accountType: AccountType) {
       await delay(400);
-      if (code !== "1234" && code !== "0000") {
+      // The real backend requires a 6-digit OTP. The demo uses 123456 to match.
+      if (code !== "123456" && code !== "000000") {
         const e = new Error(
-          "رمز التحقق غير صحيح. في وضع التجربة استخدم: 1234"
+          "رمز التحقق غير صحيح. في وضع التجربة استخدم: 123456"
         ) as Error & { status: number; code?: string };
         e.status = 400;
-        e.code = "invalid_otp";
+        e.code = "AUTH_INVALID_OTP";
         throw e;
       }
       return ok({
@@ -539,16 +541,17 @@ export const mockApi = {
       await delay();
       return ok(mockTransactions);
     },
-    async topup(_token: string, req: TopupRequest): Promise<TopupResult> {
+    async topup(_token: string, req: MoyasarTopupRequest): Promise<TopupResult> {
       await delay(800);
-      mockWallet.balance = (mockWallet.balance ?? 0) + req.amount;
+      const amount = req.amountHal / 100;
+      mockWallet.balance = (mockWallet.balance ?? 0) + amount;
       mockWallet.balanceHal = Math.round(mockWallet.balance * 100);
       const tx: WalletTransaction = {
         id: `tx${mockTransactions.length + 1}`,
         type: "TOPUP",
         direction: "in",
-        amount: req.amount,
-        amountHal: Math.round(req.amount * 100),
+        amount,
+        amountHal: req.amountHal,
         currency: "SAR",
         description: "شحن المحفظة عبر بطاقة مدى",
         reference: `TP-2025-${String(mockTransactions.length + 1).padStart(3, "0")}`,
@@ -561,7 +564,7 @@ export const mockApi = {
       return ok({
         id: tx.id,
         status: "completed",
-        amount: req.amount,
+        amount,
         paymentUrl: undefined,
         moyasarId: `mock_${Date.now()}`,
       });
@@ -570,11 +573,11 @@ export const mockApi = {
       await delay();
       return ok({ id: _id, status: "completed" });
     },
-    async topupBankTransfer(_token: string, req: TopupRequest) {
+    async topupBankTransfer(_token: string, req: BankTransferTopupRequest) {
       await delay(600);
       // In demo: bank transfer is auto-approved after a short delay (simulates admin review).
-      const amount = req.amount ?? 0;
-      const amountHal = req.amountHal ?? Math.round(amount * 100);
+      const amountHal = req.amountHal;
+      const amount = amountHal / 100;
       // Auto-credit so the merchant can test the full flow instantly in demo.
       const prevBalance = mockWallet.balance ?? 0;
       mockWallet.balance = prevBalance + amount;

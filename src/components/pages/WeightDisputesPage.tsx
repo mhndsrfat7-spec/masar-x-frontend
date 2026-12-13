@@ -62,7 +62,12 @@ export function WeightDisputesPage() {
   const [files, setFiles] = useState<File[]>([]);
 
   const reload = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      // Session expired mid-visit: stop the spinner instead of leaving the
+      // page in an eternal loading state.
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -79,7 +84,11 @@ export function WeightDisputesPage() {
     }
   }, [token, t]);
 
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) void reload(); });
+    return () => { active = false; };
+  }, [reload]);
 
   const filtered = useMemo(() => disputes.filter((item) => {
     const matchesStatus = filter === "all" || item.status === filter;
@@ -206,7 +215,7 @@ export function WeightDisputesPage() {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open && !saving) resetForm(); }}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
           <DialogHeader><DialogTitle>{t("weightDisputesPage.dialogTitle")}</DialogTitle></DialogHeader>
           <form onSubmit={submitDispute} className="space-y-4">
             <div className="space-y-2">

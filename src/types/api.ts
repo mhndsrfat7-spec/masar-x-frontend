@@ -53,7 +53,13 @@ export interface PasswordResetRequest extends PasswordRecoveryRequest {
 }
 
 export interface PasswordChangeRequest {
-  currentPassword: string;
+  /**
+   * The user's current password. Optional on the backend (`.min(1).optional()`)
+   * so the OTP-verified registration flow can set a first password without one.
+   * Send only `{ newPassword }` in that case — an empty string would be rejected
+   * by the `.min(1)` validator.
+   */
+  currentPassword?: string;
   newPassword: string;
 }
 
@@ -73,11 +79,28 @@ export interface UserProfile {
   role?: "CUSTOMER" | "MERCHANT" | "STAFF" | "ADMIN" | "SUPER_ADMIN" | string;
   status?: string;
   nationalId?: string;
+  /** Backend alias for nationalId (national id / iqama). */
+  nationalIdOrIqama?: string;
   bankName?: string;
   iban?: string;
+  /** Backend alias for the bank account holder name. */
+  bankHolder?: string;
+  bankAccountHolder?: string;
   city?: string;
+  cityId?: string;
   address?: string;
+  /** Saudi Post short code (SPL), e.g. "RRRD2929". */
+  shortCode?: string;
+  nationalShortCode?: string;
+  /** Preferred payment mode for new shipments (PREPAID | COD). */
+  preferredPaymentMode?: PaymentMode;
+  /** Avatar / store logo URL returned by the uploads flow. */
+  avatarUrl?: string;
   locale?: "ar" | "en";
+  /** New-user flag returned by the OTP verify + login envelopes. */
+  isNewUser?: boolean;
+  /** Profile completion percentage (0–100) returned by auth/me. */
+  completion?: number;
   store?: StoreInfo;
   // backend sometimes nests extra fields
   merchant?: {
@@ -86,6 +109,10 @@ export interface UserProfile {
     storeName?: string;
     status?: string;
     balance?: number;
+  };
+  wallet?: {
+    balanceHal?: number;
+    currency?: string;
   };
   createdAt?: string;
   updatedAt?: string;
@@ -99,13 +126,22 @@ export interface StoreInfo {
   legalName?: string;
   phone?: string;
   email?: string;
+  /** WhatsApp number for store notifications. */
+  whatsappNumber?: string;
   city?: string;
+  cityNameAr?: string;
+  cityId?: string;
+  district?: string;
   address?: string;
+  addressText?: string;
+  shortCode?: string;
+  nationalShortCode?: string;
   vatNumber?: string;
   commercialRegister?: string;
   crNumber?: string;
   status?: string;
   balance?: number;
+  balanceHal?: number;
   [k: string]: unknown;
 }
 
@@ -122,41 +158,40 @@ export interface ShipmentPackage {
 }
 
 export interface CreateShipmentRequest {
-  originCityId: string;
-  destCityId: string;
-  senderName: string;
-  senderPhone: string;
+  recipient?: { name: string; phone: string; cityId: string; address: string; shortAddress?: string };
+  pkg?: { itemsDescription: string; weightGrams: number };
+  quantity?: number;
+  paymentMode: PaymentMode;
+  codAmountHal?: number;
+  preferredCarrierCode?: string;
+  /** Legacy mock adapter fields; real requests use recipient/pkg above. */
+  totalHal?: number;
+  weightGrams?: number;
+  shippingPriceHal?: number;
+  vatHal?: number;
+  senderAddressCode?: string;
+  senderName?: string;
+  senderPhone?: string;
   senderCity?: string;
   senderCityId?: string;
   senderAddress?: string;
-  senderAddressCode?: string;
-  receiverName: string;
-  receiverPhone: string;
+  receiverName?: string;
+  receiverPhone?: string;
   receiverCity?: string;
   receiverCityId?: string;
   receiverAddress?: string;
-  receiverAddressCode?: string;
-  carrierId?: string;
   carrier?: string;
   carrierCode?: string;
   carrierName?: string;
   carrierNameAr?: string;
   serviceType?: string;
-  paymentMode: PaymentMode;
   codAmount?: number;
-  codAmountHal?: number;
-  notes?: string;
-  carrierFields?: Record<string, string | number | boolean>;
-  packages: ShipmentPackage[];
-  weightGrams?: number;
   weight?: number;
   pieces?: number;
-  quantity?: number;
-  price?: number;
-  totalHal?: number;
-  shippingPriceHal?: number;
-  vatHal?: number;
-  currency?: "SAR";
+  notes?: string;
+  packages?: ShipmentPackage[];
+  /** Per-carrier custom fields (backend CreateShipmentSchema.carrierFields). */
+  carrierFields?: Record<string, string | number | boolean>;
 }
 
 export type ShipmentStatus =
@@ -229,6 +264,12 @@ export interface Shipment {
   events?: ShipmentHistoryItem[];
   timeline?: ShipmentHistoryItem[];
   [k: string]: unknown;
+}
+
+export interface ShipmentListResponse {
+  data: Shipment[];
+  meta?: { page?: number; limit?: number; pageSize?: number; total?: number; totalPages?: number; [key: string]: unknown };
+  pagination?: { page?: number; limit?: number; total?: number; totalPages?: number; [key: string]: unknown };
 }
 
 export interface ShipmentHistoryItem {
@@ -374,22 +415,81 @@ export interface WalletTransaction {
   [k: string]: unknown;
 }
 
-export interface TopupRequest {
-  amount: number;
-  amountHal?: number;
-  currency?: string;
-  paymentMethod?: "card" | "bank_transfer" | string;
-  [k: string]: unknown;
+export interface WalletTransactionPage {
+  data: WalletTransaction[];
+  meta?: {
+    page?: number;
+    limit?: number;
+    pageSize?: number;
+    total?: number;
+    totalPages?: number;
+    [key: string]: unknown;
+  };
+  pagination?: {
+    page?: number;
+    limit?: number;
+    total?: number;
+    totalPages?: number;
+    [key: string]: unknown;
+  };
+  total?: number;
+}
+
+export interface MoyasarTopupRequest {
+  amountHal: number;
+  method: "MOYASAR_CARD" | "MOYASAR_APPLE_PAY";
+  saveCard?: boolean;
+}
+
+/** Request body documented for POST /wallet/topup/bank-transfer. */
+export interface BankTransferTopupRequest {
+  amountHal: number;
+  senderName: string;
+  reference: string;
+  bankName: string;
 }
 
 export interface TopupResult {
   id: string;
+  topupId?: string;
   status?: string;
   amount?: number;
   amountHal?: number;
+  checkoutUrl?: string;
   paymentUrl?: string;
   moyasarId?: string;
   [k: string]: unknown;
+}
+
+/** Request body for POST /wallet/topup/intent (Moyasar Payment Intent V3). */
+export interface TopupIntentRequest {
+  amountHal: number;
+  method: "MOYASAR_CARD" | "MOYASAR_APPLE_PAY";
+  saveCard?: boolean;
+}
+
+/**
+ * Response of POST /wallet/topup/intent — creates a Moyasar Payment Intent
+ * server-side and returns the single-use client_secret for the inline
+ * Moyasar.js form (use_payment_intent mode). Field names are the fixed
+ * backend contract (v2.7.7 OpenAPI).
+ */
+export interface TopupIntentResult {
+  topupId: string;
+  paymentIntentId: string;
+  clientSecret: string;
+  amountHal: number;
+  currency: string;
+  expiresAt: string;
+}
+
+/** Response of POST /wallet/topup/{id}/verify — server-side reconciliation. */
+export interface VerifyTopupResult {
+  topupId: string;
+  status: "PAID" | "PENDING" | "FAILED" | "CANCELED" | string;
+  amountHal: number;
+  creditedNow?: boolean;
+  messageAr?: string;
 }
 
 /** Customer / Address book entry — represents both sender & receiver contacts */
@@ -615,6 +715,49 @@ export interface NotificationItem {
   [k: string]: unknown;
 }
 
+/** Response shape for GET /notifications — list + unread count. */
+export interface NotificationsListResponse {
+  data: NotificationItem[];
+  unreadCount?: number;
+  [k: string]: unknown;
+}
+
+/** Response shape for GET /notifications/vapid-public-key. */
+export interface VapidPublicKeyResponse {
+  publicKey: string;
+  enabled: boolean;
+  [k: string]: unknown;
+}
+
+/** Response shape for GET /notifications/push-status. */
+export interface PushStatusResponse {
+  enabled?: boolean;
+  subscribed?: boolean;
+  devices?: Array<{
+    id?: string;
+    endpoint?: string;
+    platform?: string;
+    createdAt?: string;
+    [k: string]: unknown;
+  }>;
+  [k: string]: unknown;
+}
+
+/** Response shape for POST /notifications/push-subscribe. */
+export interface PushSubscribeResponse {
+  ok?: boolean;
+  id?: string;
+  subscriptionId?: string;
+  [k: string]: unknown;
+}
+
+/** Response shape for POST /notifications/push-unsubscribe. */
+export interface PushUnsubscribeResponse {
+  ok?: boolean;
+  removed?: number;
+  [k: string]: unknown;
+}
+
 /** City — actual shape from /public/cities */
 export interface City {
   id: string;
@@ -664,6 +807,7 @@ export interface TrackingEvent {
   location?: string;
   city?: string;
   timestamp?: string;
+  occurredAt?: string;
   createdAt?: string;
   [k: string]: unknown;
 }

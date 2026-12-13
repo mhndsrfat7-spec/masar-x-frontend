@@ -267,7 +267,7 @@ export function AddressBookPage() {
           if (!v) resetForm();
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
               {editing ? t("addressBookPage.editContactTitle") : t("addressBookPage.addContactTitle")}
@@ -408,7 +408,7 @@ function ContactCard({
               type="button"
               onClick={onEdit}
               className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10"
-              aria-label={t("common.edit")}
+              aria-label={`${t("common.edit")} — ${contact.name}`}
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -416,7 +416,7 @@ function ContactCard({
               type="button"
               onClick={onDelete}
               className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-              aria-label={t("common.delete")}
+              aria-label={`${t("common.delete")} — ${contact.name}`}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -426,13 +426,13 @@ function ContactCard({
         {/* Type badges */}
         <div className="flex flex-wrap gap-1">
           {isSender && (
-            <Badge className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50 gap-1">
+            <Badge className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/30 hover:bg-blue-50 dark:hover:bg-blue-500/20 gap-1">
               <Send className="h-3 w-3" />
               {t("addressBookPage.senderBadge")}
             </Badge>
           )}
           {isReceiver && (
-            <Badge className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50 gap-1">
+            <Badge className="bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-300 dark:border-purple-500/30 hover:bg-purple-50 dark:hover:bg-purple-500/20 gap-1">
               <Package className="h-3 w-3" />
               {t("addressBookPage.receiverBadge")}
             </Badge>

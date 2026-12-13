@@ -37,6 +37,11 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "backend-v2.7.8-patch",
+    "backend-integration",
+    "agent-ctx",
+    "docs",
+    "tool-results",
     "node_modules"
   ]
 }

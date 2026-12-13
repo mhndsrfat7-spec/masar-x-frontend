@@ -53,10 +53,14 @@ export function TrackingPage() {
 
   useEffect(() => {
     if (initial) {
-      setTrackingNumber(initial);
-      void runSearch(initial);
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setTrackingNumber(initial);
+        void runSearch(initial);
+      });
+      return () => { active = false; };
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
   const events =
@@ -213,7 +217,7 @@ export function TrackingPage() {
                                 t("shipmentDetailsPage.updateFallback")}
                             </p>
                             <span className="text-[11px] text-muted-foreground">
-                              {formatDateTime(ev.timestamp ?? ev.createdAt)}
+                              {formatDateTime(ev.timestamp ?? ev.occurredAt ?? ev.createdAt)}
                             </span>
                           </div>
                           {(ev.location ?? ev.city) && (

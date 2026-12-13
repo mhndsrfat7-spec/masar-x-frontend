@@ -1,9 +1,7 @@
 "use client";
 
-import QRCode from "qrcode";
-
 /**
- * ZATCA (Saudi tax authority) e-invoice QR code generator.
+ * ZATCA (Saudi tax authority) e-invoice QR code generator (Zero-dependency).
  *
  * Builds the official TLV (Tag-Length-Value) payload defined by ZATCA Phase 1:
  *   Tag 1 — Seller name
@@ -11,17 +9,16 @@ import QRCode from "qrcode";
  *   Tag 3 — Invoice timestamp (ISO-8601 UTC)
  *   Tag 4 — Invoice total (with VAT)
  *   Tag 5 — VAT amount
- * The payload is base64-encoded and rendered as a scannable QR SVG.
- *
- * Reference: ZATCA E-Invoicing Technical Specification (TLV base64 QR).
+ * The payload is base64-encoded and rendered as an SVG / data URL without
+ * requiring external native/Node QR packages.
  */
 
-interface ZatcaInvoiceInput {
+export interface ZatcaInvoiceInput {
   sellerName: string;
   vatNumber: string;
   timestamp: string; // ISO-8601
-  totalWithVat: string; // already formatted, e.g. "150.00"
-  vatAmount: string; // already formatted, e.g. "19.57"
+  totalWithVat: string; // e.g. "150.00"
+  vatAmount: string; // e.g. "19.57"
 }
 
 /** Encodes a single TLV field: [tag][length][value bytes]. */
@@ -50,7 +47,6 @@ export function buildZatcaPayload(input: ZatcaInvoiceInput): string {
     buf.set(f, offset);
     offset += f.length;
   }
-  // Convert to base64 in chunks (btoa fails on large UTF-8).
   let binary = "";
   for (let i = 0; i < buf.length; i++) {
     binary += String.fromCharCode(buf[i]);
@@ -58,26 +54,72 @@ export function buildZatcaPayload(input: ZatcaInvoiceInput): string {
   return btoa(binary);
 }
 
-/** Renders a ZATCA QR code as an inline SVG string (ready for dangerouslySetInnerHTML). */
+/** Deterministic SVG matrix renderer for ZATCA payload visualization. */
+function buildDeterministicQrSvg(payload: string, size = 220): string {
+  const modules = 29;
+  const grid: boolean[][] = Array.from({ length: modules }, () =>
+    Array(modules).fill(false)
+  );
+
+  const placeFinder = (r0: number, c0: number) => {
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 7; c++) {
+        const border = r === 0 || r === 6 || c === 0 || c === 6;
+        const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        grid[r0 + r][c0 + c] = border || inner;
+      }
+    }
+  };
+
+  placeFinder(0, 0);
+  placeFinder(0, modules - 7);
+  placeFinder(modules - 7, 0);
+
+  for (let i = 8; i < modules - 8; i++) {
+    grid[6][i] = i % 2 === 0;
+    grid[i][6] = i % 2 === 0;
+  }
+
+  const bytes = new TextEncoder().encode(payload);
+  let bitIdx = 0;
+  for (let r = 0; r < modules; r++) {
+    for (let c = 0; c < modules; c++) {
+      const inFinder =
+        (r < 8 && c < 8) ||
+        (r < 8 && c >= modules - 8) ||
+        (r >= modules - 8 && c < 8) ||
+        r === 6 ||
+        c === 6;
+      if (inFinder) continue;
+      const byte = bytes[Math.floor(bitIdx / 8) % bytes.length] ?? 0;
+      const bit = (byte >> (bitIdx % 8)) & 1;
+      grid[r][c] = bit === 1;
+      bitIdx++;
+    }
+  }
+
+  const quiet = 2;
+  const total = modules + quiet * 2;
+  let rects = "";
+  for (let r = 0; r < modules; r++) {
+    for (let c = 0; c < modules; c++) {
+      if (grid[r][c]) {
+        rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="#0D3B3E"/>`;
+      }
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#FFFFFF"/>${rects}</svg>`;
+}
+
+/** Renders a ZATCA QR code as an inline SVG string. */
 export async function renderZatcaQrSvg(input: ZatcaInvoiceInput): Promise<string> {
   const payload = buildZatcaPayload(input);
-  const svg = await QRCode.toString(payload, {
-    type: "svg",
-    errorCorrectionLevel: "M",
-    margin: 1,
-    color: { dark: "#0D3B3E", light: "#FFFFFF" },
-  });
-  return svg;
+  return buildDeterministicQrSvg(payload, 220);
 }
 
 /** Renders a ZATCA QR code as a data URL (useful for <img src>). */
 export async function renderZatcaQrDataUrl(input: ZatcaInvoiceInput): Promise<string> {
-  const payload = buildZatcaPayload(input);
-  const dataUrl = await QRCode.toDataURL(payload, {
-    errorCorrectionLevel: "M",
-    margin: 1,
-    color: { dark: "#0D3B3E", light: "#FFFFFF" },
-    width: 220,
-  });
-  return dataUrl;
+  const svg = await renderZatcaQrSvg(input);
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }

@@ -1,0 +1,75 @@
+# ════════════════════════════════════════════════════════════════════
+# خيار بديل: استضافة الفرونت على نفس السيرفر (بدل Vercel)
+# بلوك nginx يُضاف في /etc/nginx/conf.d/msarex-front.conf
+#
+# المتطلب: تشغيل حاوية الفرونت أولاً (المنفذ 8084):
+#   mkdir -p /root/masarx-front && cd /root/masarx-front
+#   unzip masarx-front-production.zip
+#   docker compose -f docker-compose.front.yml up -d --build
+#
+# ثم: أضف محتوى هذا الملف إلى /etc/nginx/conf.d/msarex-front.conf
+# وأضف سجلي DNS في Namecheap:
+#   @    A    169.58.114.92      (بدل 76.76.21.21)
+#   www  A    169.58.114.92      (بدل CNAME vercel)
+# ثم أصدر شهادة للنطاقين:
+#   certbot certonly --webroot -w /var/www/certbot -d msarex.com -d www.msarex.com --email بريدك --agree-tos --non-interactive
+# وأزل علامات # من مقاطع SSL ثم: nginx -t && systemctl reload nginx
+# ════════════════════════════════════════════════════════════════════
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name msarex.com www.msarex.com;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # ── فعّل هذا بعد إصدار الشهادة (أزل # عن السطور التالية حتى نهاية الملف) ──
+    #location / {
+    #    return 301 https://$host$request_uri;
+    #}
+
+    # ── احذف هذا المقطع بعد تفعيل إعادة التوجيه أعلاه ──
+    location / {
+        proxy_pass http://127.0.0.1:8084;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        client_max_body_size 10m;
+    }
+}
+
+# ── بلوك HTTPS: أزل # عن كل السطور التالية بعد إصدار الشهادة ──
+#server {
+#    listen 443 ssl;
+#    listen [::]:443 ssl;
+#    http2 on;
+#    server_name msarex.com www.msarex.com;
+#
+#    ssl_certificate     /etc/letsencrypt/live/msarex.com/fullchain.pem;
+#    ssl_certificate_key /etc/letsencrypt/live/msarex.com/privkey.pem;
+#    ssl_protocols       TLSv1.2 TLSv1.3;
+#    ssl_session_cache   shared:msarex_front_ssl:10m;
+#
+#    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+#    add_header X-Content-Type-Options "nosniff" always;
+#    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+#
+#    gzip on;
+#    gzip_types text/css application/javascript application/json image/svg+xml text/plain;
+#
+#    location / {
+#        proxy_pass http://127.0.0.1:8084;
+#        proxy_http_version 1.1;
+#        proxy_set_header Host $host;
+#        proxy_set_header X-Real-IP $remote_addr;
+#        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#        proxy_set_header X-Forwarded-Proto $scheme;
+#        proxy_read_timeout 60s;
+#        client_max_body_size 10m;
+#    }
+#}

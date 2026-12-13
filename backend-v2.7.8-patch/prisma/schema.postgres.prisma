@@ -1,0 +1,932 @@
+// ════════════════════════════════════════════════════════════════════
+// Masar X (مسار إكس) — Prisma Schema — v2.0.0-unified
+// SQLite primary schema (enums → String with const validation, arrays → Json).
+// All money fields are Int in Halalah (*Hal suffix). No Float/Decimal.
+// v2.0.0: unified frontends — password auth, OTO REST V2, treasury,
+//         rate-cards, weight-disputes, backups, saved bank accounts, SPL lookup.
+// ════════════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── 1. Merchants & Individuals ───
+model User {
+  id                    String   @id @default(cuid())
+  phone                 String   @unique
+  name                  String
+  email                 String?
+  status                String   @default("ACTIVE") // UserStatus: ACTIVE | SUSPENDED
+  accountType           String   @default("MERCHANT") // AccountType: INDIVIDUAL | MERCHANT
+  accountTypeLocked     Boolean  @default(true)
+  preferredLocale       String   @default("ar") // LocaleCode: ar | en
+  preferredPaymentMode  String   @default("PREPAID") // ShipmentPaymentMode
+  negativeLimitHal      Int?
+  nationalIdOrIqama     String?
+  iban                  String?
+  bankName              String?
+  bankAccountHolder     String?
+  referralCode          String?  @unique
+  consentedAt           DateTime?
+  lastLoginAt           DateTime?
+  notes                 String?
+  // v2.0.0: password-based login + progressive onboarding
+  passwordHash          String?
+  passwordSetAt         DateTime?
+  // v2.6.0 SECURITY: when true, the user MUST set/confirm a password at next login.
+  // Set during WhatsApp registration so we never ship a plaintext password in chat.
+  passwordMustChange    Boolean  @default(false)
+  avatarUrl             String?
+  // v2.0.0: per-merchant COD overrides (NULL → platform/carrier defaults)
+  codEnabled            Boolean  @default(true)
+  customCodFeeHal       Int?
+  customCodCommissionBp Int?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  store          Store?
+  wallet         Wallet?
+  sessions       Session[]
+  shipments      Shipment[]      @relation("merchantShipments")
+  notifications  Notification[]
+  // v2.7.4: per-merchant notification preferences (quiet hours etc.).
+  notificationPreference NotificationPreference?
+  topups         TopUpOrder[]
+  invoices       Invoice[]
+  bankAccounts   SavedBankAccount[]
+  weightDisputes WeightDispute[]  @relation("merchantDisputes")
+
+  @@index([status, accountType])
+  // v2.7.5: back-relation for saved payment methods (virtual — no DB column).
+  savedPaymentMethods SavedPaymentMethod[]
+}
+
+model OtpCode {
+  id          String   @id @default(cuid())
+  phone       String
+  codeHash    String
+  purpose     String   @default("LOGIN") // OtpPurpose
+  expiresAt   DateTime
+  attempts    Int      @default(0)
+  maxAttempts Int      @default(5)
+  consumedAt  DateTime?
+  ip          String?
+  createdAt    DateTime @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId   String
+  tokenHash  String    @unique
+  ip         String?
+  userAgent  String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, familyId])
+}
+
+// ─── 2. Staff ───
+model StaffRole {
+  id          String   @id @default(cuid())
+  code        String   @unique // SystemRoleCode: SUPER_ADMIN | SUPPORT | FINANCE | AUDITOR
+  nameAr      String
+  nameEn      String
+  permissions Json     // PermissionCode[]
+  isSystem    Boolean  @default(true)
+  staffUsers  StaffUser[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model StaffUser {
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  phone               String?  @unique
+  name                String
+  passwordHash        String
+  roleId              String
+  role                StaffRole @relation(fields: [roleId], references: [id])
+  status              String   @default("ACTIVE") // StaffStatus: ACTIVE | LOCKED | SUSPENDED
+  preferredLocale     String   @default("ar")
+  mustChangePassword  Boolean  @default(false)
+  failedLoginAttempts Int      @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  lastLoginIp         String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  sessions         StaffSession[]
+  walletTxCreated  WalletTransaction[] @relation("staffTxCreator")
+  // v2.7.4: staff notifications + per-staff push/preferences.
+  notifications         Notification[]
+  notificationPreference NotificationPreference?
+
+  @@index([status, roleId])
+  @@index([lockedUntil])
+}
+
+model StaffSession {
+  id         String    @id @default(cuid())
+  staffId    String
+  staff      StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  familyId   String
+  tokenHash  String    @unique
+  ip         String?
+  userAgent  String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([staffId, familyId])
+  @@index([expiresAt])
+}
+
+// ─── 3. Store, Customers, Geography ───
+model Store {
+  id                 String   @id @default(cuid())
+  ownerId            String   @unique
+  owner              User     @relation(fields: [ownerId], references: [id])
+  name               String
+  slug               String   @unique
+  logoUrl            String?
+  whatsappNumber     String
+  brandingColor      String   @default("#0E7A4F")
+  cityId             String
+  city               City     @relation(fields: [cityId], references: [id])
+  district           String?
+  addressText        String?
+  nationalShortCode  String?
+  vatNumber          String?
+  crNumber           String?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  customers Customer[]
+  shipments Shipment[]
+
+  @@index([ownerId])
+}
+
+model Customer {
+  id                 String    @id @default(cuid())
+  storeId            String
+  store              Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name               String
+  phone              String
+  cityId             String?
+  city               City?     @relation(fields: [cityId], references: [id])
+  district           String?
+  addressText        String?
+  nationalShortCode  String?
+  notes              String?
+  ordersCount        Int       @default(0)
+  lastOrderAt        DateTime?
+  // v2.0.0: customer role + email (for SPL lookup + address book typing)
+  type               String    @default("BOTH") // CustomerType: SENDER | RECEIVER | BOTH
+  email              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  shipments          Shipment[]
+
+  @@unique([storeId, phone])
+  @@index([storeId, name])
+}
+
+model Zone {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  nameAr      String
+  nameEn      String
+  cities      City[]
+  originRules PricingRule[] @relation("originRules")
+  destRules   PricingRule[] @relation("destRules")
+}
+
+model City {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  nameAr          String
+  nameEn          String
+  regionAr        String
+  regionEn        String   @default("")
+  zoneId          String
+  zone            Zone     @relation(fields: [zoneId], references: [id])
+  mwExpressCityId Int?
+  isActive        Boolean  @default(true)
+  aliases         Json     // String[]
+  customers       Customer[]
+  stores          Store[]
+  shipments       Shipment[] @relation("recipientCity")
+
+  @@index([zoneId])
+}
+
+// ─── 4. Carriers ───
+model Carrier {
+  id                    String   @id @default(cuid())
+  code                  String   @unique
+  nameAr                String
+  nameEn                String
+  displayNameAr         String?
+  displayNameEn         String?
+  logoUrl               String?
+  apiMode               String   @default("MANUAL") // CarrierApiMode
+  isActive              Boolean  @default(true)
+  weightMaxGrams        Int      @default(30000)
+  credentialsEncrypted  String?
+  notes                 String?
+  codSupported          Boolean  @default(false)
+  codFeeHal             Int?
+  codCommissionBp       Int?
+  sortOrder             Int      @default(100)
+  consecutiveFailures   Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // v2.0.0: carrier provider classification + financial model
+  providerType              String   @default("BUILT_IN_DIRECT") // AGGREGATOR_OTO | BUILT_IN_DIRECT | DYNAMIC_HTTP
+  otoSubscriptionPlan       String? // Free | Starter | Scale | Pro | Enterprise
+  contractFinancialType     String   @default("POSTPAID_CREDIT") // PREPAID_WALLET | POSTPAID_CREDIT
+  // v2.0.0: carrier prepaid wallet (OTO + direct contracts settle here)
+  walletBalanceHal          Int      @default(0)
+  totalChargedByCarrierHal  Int      @default(0)
+  lowBalanceAlertThresholdHal Int    @default(50000)
+  lastRechargeAt            DateTime?
+  lastRechargeAmountHal     Int?
+
+  // v2.2.0: Aggregator Mode — 100% data & pricing isolation. Each carrier
+  // contracted THROUGH an aggregator (e.g. SMSA via MW Express) is a normal
+  // Carrier row with its own code (e.g. MW_SMSA), its own CarrierRateCard /
+  // PricingRule, and its own displayNameAr. It inherits the parent aggregator's
+  // X-API-KEY (no separate credential) but is independently activate/deactivate
+  // and priceable. parentCarrierId points to the aggregator carrier row
+  // (MWEXPRESS); subCarrierName is the carrier_name value the aggregator's API
+  // expects (e.g. "smsa", "aramex"). Direct-contract carriers keep both NULL.
+  parentCarrierId            String?
+  parentCarrier              Carrier?  @relation("CarrierAggregatorChildren", fields: [parentCarrierId], references: [id], onDelete: SetNull)
+  aggregatorChildren         Carrier[] @relation("CarrierAggregatorChildren")
+  subCarrierName             String?
+
+  apiConfig     CarrierApiConfig?
+  capabilities  CarrierCapabilityAssignment[]
+  rules         PricingRule[]
+  shipments     Shipment[]
+  rateCards     CarrierRateCard[]
+
+  @@index([isActive, apiMode])
+  @@index([parentCarrierId])
+}
+
+model CarrierApiConfig {
+  id                       String    @id @default(cuid())
+  carrierId                String    @unique
+  carrier                  Carrier   @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  baseUrl                  String
+  authSchema               String
+  authCredentialsEncrypted String?
+  commonHeadersJson        Json?
+  operationsJson           Json
+  statusMappingJson        Json
+  testConnectionOperation  String?   @default("track")
+  lastConnectionTestAt     DateTime?
+  lastConnectionTestOk     Boolean?
+  lastConnectionTestError  String?
+  totalCallsCount          Int       @default(0)
+  successCallsCount        Int       @default(0)
+  failedCallsCount         Int       @default(0)
+  avgResponseMs            Int?
+  isActive                 Boolean   @default(true)
+  version                  Int       @default(1)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  // v2.0.0: OTO REST API V2 + multi-environment + token rotation
+  environment              String    @default("sandbox") // sandbox | production
+  sandboxBaseUrl           String?
+  apiVersion               String? // e.g. "v2"
+  refreshTokenEncrypted    String?
+  accessTokenEncrypted     String?
+  accessTokenExpiry        DateTime?
+  autoRefreshToken         Boolean   @default(true)
+  // v2.0.0: OTO rate source mode (OTO rates vs contract rates vs hybrid)
+  otoRateSourceMode        String    @default("OTO_RATES") // OTO_RATES | CONTRACT_RATES | HYBRID_BEST_PRICE
+  // v2.0.0: OTO account identifiers (SMSA account-based auth)
+  accountNumber            String?
+  accountPin               String?
+  accountEntity            String?
+  accountCountryCode       String?
+  username                 String?
+  passwordEncrypted        String?
+  apiKeyEncrypted          String?
+  // v2.0.0: webhooks + carrier-managed option catalogs
+  webhookUrl               String?
+  webhookSecretEncrypted   String?
+  webhookEventsJson        Json?
+  pickupLocationsJson      Json?
+  deliveryOptionsJson      Json?
+  shippingMethodsJson      Json?
+  customFieldsJson         Json?
+  codRulesJson             Json?
+  versionsJson             Json?
+}
+
+model CarrierCapabilityAssignment {
+  id           String   @id @default(cuid())
+  carrierId    String
+  carrier      Carrier  @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  capability   String   // CarrierCapability
+  isEnabled    Boolean  @default(true)
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([carrierId, capability])
+  @@index([carrierId, isEnabled])
+}
+
+model PricingRule {
+  id              String    @id @default(cuid())
+  carrierId       String
+  carrier         Carrier   @relation(fields: [carrierId], references: [id])
+  originZoneId    String?
+  originZone      Zone?     @relation("originRules", fields: [originZoneId], references: [id])
+  destZoneId      String
+  destZone        Zone      @relation("destRules", fields: [destZoneId], references: [id])
+  serviceLevel    String    @default("STANDARD")
+  weightFromGrams Int
+  weightToGrams   Int
+  basePriceHal    Int
+  halfKgStepHal   Int
+  codFeeHal       Int?      @default(0)
+  codCommissionBp Int?
+  etaMinDays      Int       @default(1)
+  etaMaxDays      Int       @default(3)
+  priority        Int       @default(0)
+  effectiveFrom   DateTime  @default(now())
+  effectiveTo     DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([carrierId, originZoneId, destZoneId, serviceLevel, weightFromGrams])
+  @@index([carrierId, destZoneId, isActive])
+}
+
+// ─── 5. Shipments ───
+model Shipment {
+  id                    String    @id @default(cuid())
+  trackingNumber        String    @unique
+  storeId               String
+  store                 Store     @relation(fields: [storeId], references: [id])
+  merchantId            String
+  merchant              User      @relation("merchantShipments", fields: [merchantId], references: [id])
+  customerId            String?
+  customer              Customer? @relation(fields: [customerId], references: [id])
+
+  recipientName         String
+  recipientPhone         String
+  recipientCityId        String
+  recipientCity          City      @relation("recipientCity", fields: [recipientCityId], references: [id])
+  recipientDistrict     String?
+  recipientAddress      String
+  recipientShortAddress String?
+  itemsDescription      String
+  serviceLevel          String    @default("STANDARD")
+  quantity              Int       @default(1) // total piece count (multi-piece, OTO style)
+
+  paymentMode           String    @default("PREPAID") // ShipmentPaymentMode
+  codAmountHal          Int?
+  codFeeHal             Int?
+  codCommissionHal      Int?
+  codCollectedAt        DateTime?
+  codRemittedAt         DateTime?
+
+  weightGrams           Int
+  lengthCm              Int?
+  widthCm               Int?
+  heightCm              Int?
+  volumetricGrams       Int?
+  chargeableGrams       Int
+  actualChargeableGrams Int?
+  weightDeltaHal        Int?
+  weightAdjustedAt      DateTime?
+
+  status                String    @default("DRAFT") // ShipmentStatus
+  statusReason          String?
+  createdVia            String    @default("WEB") // ShipmentCreatedVia
+  paymentStatus         String    @default("UNPAID") // ShipmentPaymentStatus
+
+  carrierId             String?
+  carrier               Carrier?  @relation(fields: [carrierId], references: [id])
+  carrierTrackingNumber String?
+  carrierShipmentRef    String?
+  carrierAssignedAt     DateTime?
+  alternativesSnapshot   Json?
+  pricingSnapshot       Json?
+  // v2.7.0 (Dynamic Adapter Enhancement): customer-entered custom field
+  // values forwarded to DynamicHttpAdapter for {{custom.<key>}} injection.
+  // v2.7.4: also persisted here so the column the service reads exists.
+  customFieldValues        Json?
+  // v2.7.0: extra fields returned by the carrier (pickup_code, …).
+  carrierCustomAttributes  Json?
+  labelUrl              String?
+
+  confirmTokenHash      String?   @unique
+  confirmTokenExpiresAt DateTime?
+  draftExpiresAt       DateTime?
+  confirmedAt           DateTime?
+
+  pickupScheduledFor    DateTime?
+  pickedUpAt            DateTime?
+  deliveredAt           DateTime?
+  failedAttempts        Int       @default(0)
+  lastFailedReason      String?
+  returnedAt            DateTime?
+  canceledAt            DateTime?
+  cancelReason          String?
+
+  // v2.7.6 FIX: was `String? @unique` (GLOBAL) — a second merchant reusing the
+  // same idempotency key (e.g. both front-ends send "create-shipment") hit
+  // Prisma P2002 and surfaced as a 500 INTERNAL_ERROR. The service dedupes
+  // per-store, so the composite @@unique([storeId, idempotencyKey]) below is
+  // the correct constraint. Migration: 2026-11-v2.7.6-drop-global-idem.sql
+  idempotencyKey        String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  // v2.1.1 FIX (Bottleneck #2): denormalized carrier cost + platform margin
+  // so financial reports can SUM() these in SQL instead of loading every
+  // shipment into Node.js RAM and iterating pricingSnapshot. Written once at
+  // confirmShipment time (immutable thereafter), indexed for range scans.
+  carrierNetHal         Int?
+  marginHal             Int?
+  // v2.1.1 FIX (Bottleneck #7): last time the cron track-sweep polled this
+  // shipment. Indexed so the sweep can pick the stalest shipments first and
+  // rotate through the whole active set instead of re-polling the same 500.
+  lastTrackedAt         DateTime?
+
+  events        ShipmentEvent[]
+  invoice       Invoice?
+  whatsappLogs WhatsappMessageLog[]
+  packages      ShipmentPackage[]
+  weightDisputes WeightDispute[]
+
+  @@unique([storeId, idempotencyKey])
+  @@index([storeId, createdAt])
+  @@index([merchantId, createdAt])
+  @@index([status])
+  @@index([recipientPhone])
+  @@index([carrierId, status])
+  @@index([paymentStatus])
+  @@index([paymentMode, status])
+  @@index([createdAt, carrierId])
+}
+
+model ShipmentEvent {
+  id            String   @id @default(cuid())
+  shipmentId    String
+  shipment      Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  status        String   // ShipmentStatus
+  descriptionAr String
+  descriptionEn String?
+  location      String?
+  occurredAt    DateTime
+  source        String   @default("SYSTEM") // EventSource
+  rawPayload    Json?
+  createdAt     DateTime @default(now())
+
+  @@index([shipmentId, occurredAt])
+}
+
+// Multi-piece shipment: one row per distinct package type (OTO style).
+// Mode A (uniform): no rows — Shipment.pkg × Shipment.quantity describes all pieces.
+// Mode B (multi):   rows here override pkg; Shipment.quantity = Σ packages.quantity.
+model ShipmentPackage {
+  id              String   @id @default(cuid())
+  shipmentId      String
+  shipment        Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  position        Int      @default(0)
+  description     String
+  weightGrams     Int
+  lengthCm        Int?
+  widthCm         Int?
+  heightCm        Int?
+  quantity        Int      @default(1)
+  volumetricGrams Int?
+  chargeableGrams Int?
+  createdAt       DateTime @default(now())
+
+  @@index([shipmentId])
+}
+
+// ─── 6. Wallet & Invoices ───
+model Wallet {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id])
+  balanceHal   Int      @default(0)
+  currency     String   @default("SAR")
+  version      Int      @default(0)
+  updatedAt    DateTime @updatedAt
+  transactions WalletTransaction[]
+  topups       TopUpOrder[]
+}
+
+model WalletTransaction {
+  id               String   @id @default(cuid())
+  walletId         String
+  wallet           Wallet   @relation(fields: [walletId], references: [id])
+  type             String   // WalletTxType
+  status           String   @default("COMPLETED") // WalletTxStatus
+  amountHal        Int
+  balanceAfterHal  Int
+  reference        String?
+  descriptionAr    String
+  descriptionEn    String?
+  idempotencyKey   String   @unique
+  meta             Json?
+  createdByStaffId String?
+  createdByStaff   StaffUser? @relation("staffTxCreator", fields: [createdByStaffId], references: [id])
+  createdAt        DateTime @default(now())
+
+  @@index([walletId, createdAt])
+  @@index([type, createdAt])
+}
+
+model TopUpOrder {
+  id                 String    @id @default(cuid())
+  userId             String
+  user               User      @relation(fields: [userId], references: [id])
+  walletId           String
+  wallet             Wallet    @relation(fields: [walletId], references: [id])
+  amountHal          Int
+  method             String    // TopupMethod
+  status             String    @default("PENDING") // TopupStatus
+  moyasarPaymentId   String?   @unique
+  checkoutUrl        String?
+  source             String?
+  senderName         String?
+  bankName           String?
+  transferRef        String?
+  confirmedByStaffId String?
+  confirmedAt        DateTime?
+  rejectedReason     String?
+  expiresAt          DateTime?
+  walletTxId         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // v2.0.0: direction (wallet top-up vs merchant payout) + bank link + proof
+  direction          String    @default("INCOMING") // INCOMING (wallet top-up) | OUTGOING (merchant withdrawal)
+  bankAccountId      String?
+  proofUrl           String?
+  note               String?
+
+  // v2.7.7 (Payment Intent V3, additive): Moyasar Payment Intent linkage.
+  // The intent is created server-side via POST /v1/payment_intents (amount +
+  // currency only, NO card data) and its single-use `client_secret` is returned
+  // to Frontend V3, which fulfills it with card details through the Moyasar SDK.
+  // `paymentIntentId` links the topup back to the intent (and lets the webhook
+  // match a payment to this topup); `clientSecret` is kept only until the intent
+  // is fulfilled/expired then cleared; `intentStatus` mirrors Moyasar's intent
+  // status (created | fulfilled | canceled); `intentExpiresAt` mirrors the
+  // intent's expires_at for fast status queries without an extra API call.
+  // All four are nullable so existing rows (bank transfers, legacy card topups)
+  // are unaffected. See prisma/sql/2026-11-v2.7.7-add-payment-intent-fields.sql.
+  paymentIntentId    String?   @unique
+  clientSecret       String?
+  intentStatus       String?   // created | fulfilled | canceled | expired
+  intentExpiresAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Invoice {
+  id             String    @id @default(cuid())
+  number         String    @unique
+  userId         String
+  user           User      @relation(fields: [userId], references: [id])
+  storeId        String?
+  shipmentId     String?   @unique
+  shipment       Shipment? @relation(fields: [shipmentId], references: [id])
+  lines          Json
+  subtotalHal    Int
+  vatHal         Int
+  totalHal       Int
+  vatRateBp      Int       @default(1500)
+  buyerName      String
+  buyerVatNumber String?
+  buyerPhone     String
+  issuedAt       DateTime  @default(now())
+  pdfUrl         String?
+  uuid           String    @unique
+  meta           Json?
+
+  // v2.7.2: void/cancel support (when shipment is canceled)
+  voidedAt      DateTime?
+  voidReason    String?
+  voidedBy      String?
+
+  @@index([userId, issuedAt])
+}
+
+// v2.1.1 FIX (Vuln #6 — Race Condition in invoice numbers):
+// Atomic monthly counter. `nextSeq` is bumped via `updateMany` returning the
+// post-increment value inside a transaction; combined with the unique
+// constraint on (yearMonth) this guarantees two concurrent confirmShipment
+// calls cannot draw the same Invoice.number. Replaces the unsafe
+// count-then-insert pattern.
+model InvoiceCounter {
+  yearMonth  String   @id // "YYYY-MM"
+  nextSeq    Int      @default(1)
+  updatedAt  DateTime @updatedAt
+}
+
+// ─── 7. WhatsApp, Notifications, System ───
+model WhatsappSession {
+  id             String   @id @default(cuid())
+  phone          String   @unique
+  state          String   @default("IDLE")
+  draft          Json?
+  lastInboundAt  DateTime?
+  lastOutboundAt DateTime?
+  // v2.4 — Human-handover + bot control surface (managed by the admin
+  // dashboard so support staff can take over a conversation, see what the bot
+  // last did, and resume it). handoverStaffId points to the StaffUser that
+  // took over; botPaused is a hard pause (no automatic replies at all);
+  // lastIntent records the most-recent parsed intent for the activity feed.
+  handoverStaffId  String?
+  handoverReason   String?
+  handoverStartedAt DateTime?
+  botPaused        Boolean  @default(false)
+  lastIntent       String?
+  lastIntentAt     DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([state, lastInboundAt])
+  @@index([handoverStaffId])
+  @@index([botPaused])
+}
+
+
+model WhatsappMessageLog {
+  id           String   @id @default(cuid())
+  waMessageId  String?
+  direction    String   // WhatsappDirection: IN | OUT
+  phone        String
+  templateName String?
+  body         String?
+  shipmentId   String?
+  shipment     Shipment? @relation(fields: [shipmentId], references: [id])
+  status       String   @default("QUEUED") // WhatsappMessageStatus
+  error        String?
+  // v2.4 — who authored an OUT message (bot template vs. staff manual reply)
+  // and the intent the bot detected for an IN message (for the activity feed).
+  actorKind    String?  // BOT | STAFF | SYSTEM
+  actorStaffId String?
+  intent       String?
+  createdAt    DateTime @default(now())
+
+  @@index([phone, createdAt])
+  @@index([waMessageId])
+  @@index([actorStaffId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  // v2.7.4: recipient is now either a merchant (userId) or a staff member
+  // (staffId). Exactly one is set per row. recipientType discriminates.
+  recipientType   String   @default("USER")  // "USER" | "STAFF"
+  userId          String?
+  user            User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staffId         String?
+  staff           StaffUser? @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  // v2.7.4: routing + classification fields for staff notifications.
+  // Merchant notifications leave these NULL (backward compatible).
+  requiredPermission String?  // PermissionCode a staff must hold (NULL for broadcasts)
+  category        String?     // "SHIPMENT" | "FINANCE" | "CARRIER" | "MERCHANT" | "WHATSAPP" | "STAFF" | "PRICING" | "SYSTEM" | "RISK"
+  priority        String   @default("NORMAL")  // "CRITICAL" | "HIGH" | "NORMAL" | "LOW"
+
+  type      String   // NotificationType (e.g. SHIPMENT_DELIVERED)
+  titleAr   String
+  titleEn   String?
+  bodyAr    String
+  bodyEn    String?
+  payload   Json?
+
+  // v2.7.4: which channels to attempt + which actually succeeded.
+  channels        Json?    // ["IN_APP", "WEB_PUSH"] — intended channels
+  channelsSent    Json?    // ["IN_APP"] — channels that actually delivered
+
+  readAt      DateTime?
+  dismissedAt DateTime?  // v2.7.4: hide from list without marking read
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime? // v2.7.4: for time-sensitive alerts (e.g. COD due)
+
+  @@index([userId, createdAt])
+  @@index([staffId, createdAt])
+  @@index([requiredPermission, createdAt])
+  @@index([category, priority])
+  @@index([readAt, createdAt])
+}
+
+// v2.7.4: per-recipient notification preferences (per-type channel mutes
+// + quiet-hours window). One row per staff (or merchant) — enforced by
+// @@unique. Sparse: a missing row means "use defaults".
+model NotificationPreference {
+  id            String   @id @default(cuid())
+  recipientType String   @default("STAFF") // "USER" | "STAFF"
+  userId        String?  @unique
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staffId       String?  @unique
+  staff         StaffUser? @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  // JSON map: { "SHIPMENT_DELIVERED": ["IN_APP", "WEB_PUSH"], ... }
+  // A missing key = use the type's default channels.
+  preferences   Json     @default("{}")
+  // { "enabled": true, "from": "22:00", "to": "07:00" }
+  quietHours    Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorStaffId String?
+  actorEmail   String?
+  actorRole    String?
+  action       String
+  entity       String
+  entityId     String?
+  reason       String?
+  before       Json?
+  after        Json?
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  key       String   @id
+  valueJson Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model WebhookEvent {
+  id             String   @id @default(cuid())
+  provider       String
+  eventId        String?  @unique
+  payload        Json
+  signatureValid Boolean
+  status         String   @default("RECEIVED")
+  error          String?
+  processedAt    DateTime?
+  createdAt      DateTime @default(now())
+  // v2.1.1 FIX (Bottleneck #1): denormalized ownership columns so event
+  // filtering for a merchant uses an indexed equality lookup instead of up
+  // to 15001 OR string_contains scans against the JSON payload.
+  merchantId     String?
+  shipmentId     String?
+
+  @@index([provider, createdAt])
+  @@index([merchantId, createdAt])
+  @@index([shipmentId])
+}
+
+// ════════════════════════════════════════════════════════════════════
+// v2.0.0 additions — unified frontends integration
+// ════════════════════════════════════════════════════════════════════
+
+// Saved bank accounts (platform IBAN + merchant payout accounts).
+model SavedBankAccount {
+  id                String   @id @default(cuid())
+  ownerType         String   @default("MERCHANT") // PLATFORM | MERCHANT
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label             String   @default("حساب رئيسي")
+  accountHolderName String
+  bankName          String
+  bankNameEn        String?
+  iban              String
+  swiftCode         String?
+  isDefault         Boolean  @default(false)
+  isVerified        Boolean  @default(true)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  @@index([ownerType, userId])
+  @@index([iban])
+}
+
+// Carrier rate cards — OTO rates + direct contract rates (per delivery option).
+model CarrierRateCard {
+  id                  String   @id @default(cuid())
+  carrierId           String
+  carrier             Carrier  @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  deliveryOptionId    String? // OTO deliveryOptionId (e.g. 2828, 56468, …)
+  shippingMethodCode  String? // carrier-internal method code
+  rateSource          String   @default("OTO_RATES") // OTO_RATES | CONTRACT_RATES
+  customerSegment     String   @default("MERCHANT") // MERCHANT | INDIVIDUAL
+  deliveryType        String   @default("DOOR") // DOOR | BRANCH
+  baseCostHal         Int      @default(0)
+  carrierCostHal      Int      @default(0) // what the carrier charges us
+  customerPriceHal    Int      @default(0) // what we charge the customer
+  marginHal           Int      @default(0) // customerPriceHal - carrierCostHal
+  extraPerKgHal       Int      @default(0)
+  includedWeightGrams Int      @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([carrierId, rateSource, isActive])
+  @@index([carrierId, customerSegment, deliveryType])
+}
+
+// Weight disputes — merchant challenges carrier-measured weight.
+model WeightDispute {
+  id                            String   @id @default(cuid())
+  shipmentId                    String
+  shipment                      Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  merchantId                    String
+  merchant                      User     @relation("merchantDisputes", fields: [merchantId], references: [id])
+  reasonCode                    String   @default("WEIGHT_MISMATCH") // WEIGHT_MISMATCH | DIMENSION_MISMATCH | DUPLICATE_CHARGE | OTHER
+  description                   String
+  status                        String   @default("SUBMITTED") // SUBMITTED | UNDER_REVIEW | NEED_MORE_INFO | APPROVED | REJECTED | CLOSED
+  customerMeasuredWeightGrams   Int?
+  carrierMeasuredWeightGrams    Int?
+  chargeDifferenceHal           Int?
+  resolutionMessage             String?
+  attachmentsJson               Json?
+  createdAt                     DateTime @default(now())
+  updatedAt                     DateTime @updatedAt
+
+  @@index([shipmentId])
+  @@index([merchantId, status])
+  @@index([status, createdAt])
+}
+
+// Backup records — scheduled + manual DB snapshots (JSON/SQL/CSV).
+model BackupRecord {
+  id           String   @id @default(cuid())
+  filename     String
+  format       String   @default("json") // json | sql | csv
+  sizeBytes    Int      @default(0)
+  recordsCount Int      @default(0)
+  status       String   @default("COMPLETED") // COMPLETED | FAILED | RESTORED
+  type         String   @default("MANUAL") // MANUAL | SCHEDULED_DAILY
+  createdBy    String?
+  note         String?
+  snapshotJson Json?
+  createdAt    DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([status])
+}
+
+// ════════════════════════════════════════════════════════════════════
+// v2.7.5 — ADDITIVE schema block: SavedPaymentMethod
+// Append this single model to the END of the production
+// /opt/masarx-v2.7.0/prisma/schema.postgres.prisma, then run:
+//   npx prisma db push --schema=prisma/schema.postgres.prisma --accept-data-loss
+//   npx prisma generate --schema=prisma/schema.postgres.prisma
+// db push is additive-safe: it only CREATES the new table and does NOT
+// drop or alter any existing table/column.
+// ════════════════════════════════════════════════════════════════════
+model SavedPaymentMethod {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moyasarToken  String   @unique // reusable Moyasar card token ("token_…")
+  brand         String   // visa | master | mada | amex | unionpay
+  last4         String   // last 4 digits of the PAN (masked)
+  expiryMonth   Int?     // 1–12 (display-only)
+  expiryYear    Int?     // ≥ 2000 (display-only)
+  holderName    String?
+  isDefault     Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, isActive])
+}
+
+// ════════════════════════════════════════════════════════════════════

@@ -57,8 +57,8 @@ export function RecentShipments({
         {/* Compact Header */}
         <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-border shrink-0">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-emerald-50 shrink-0">
-              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
+            <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-500/10 shrink-0">
+              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600 dark:text-emerald-300" />
             </div>
             <h3 className="text-sm sm:text-base font-bold text-foreground">
               {t("dashboard.recentShipments.title")}

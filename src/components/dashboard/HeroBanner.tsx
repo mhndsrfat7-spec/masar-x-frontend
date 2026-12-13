@@ -44,7 +44,7 @@ export function HeroBanner({
       className="relative isolate overflow-hidden rounded-[22px] border border-white/10 text-white shadow-[0_16px_40px_-20px_rgba(3,30,38,0.55)]"
       style={{
         background:
-          "linear-gradient(118deg, #082A2C 0%, #0D3B3E 54%, #1F7A4E 100%)",
+          "linear-gradient(118deg, #181210 0%, #241611 54%, #B94A20 100%)",
       }}
     >
       {/* Premium background lighting */}
@@ -53,7 +53,7 @@ export function HeroBanner({
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(ellipse at 85% 10%, rgba(16,185,129,0.22), transparent 38%), radial-gradient(ellipse at 5% 95%, rgba(163,217,165,0.14), transparent 38%)",
+            "radial-gradient(ellipse at 85% 10%, rgba(255,135,72,0.25), transparent 38%), radial-gradient(ellipse at 5% 95%, rgba(255,178,122,0.15), transparent 38%)",
         }}
       />
 
@@ -71,8 +71,8 @@ export function HeroBanner({
       <div className="relative z-10 grid grid-cols-1 items-center gap-3 px-3 py-3 sm:gap-5 sm:px-5 sm:py-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] lg:gap-7 lg:px-6 lg:py-5">
         {/* Intro and Actions */}
         <div className="flex min-w-0 flex-col items-start gap-1.5 sm:gap-2">
-          <div className="inline-flex h-6 items-center gap-1.5 rounded-full border border-emerald-200/20 bg-white/[0.08] px-2.5 text-[9px] font-semibold text-emerald-50 backdrop-blur-md sm:h-7 sm:px-3 sm:text-[11px]">
-            <MapPin className="h-3.5 w-3.5 text-emerald-300" />
+          <div className="inline-flex h-6 items-center gap-1.5 rounded-full border border-orange-200/20 bg-white/[0.08] px-2.5 text-[9px] font-semibold text-orange-50 backdrop-blur-md sm:h-7 sm:px-3 sm:text-[11px]">
+            <MapPin className="h-3.5 w-3.5 text-orange-300" />
             {t("dashboard.hero.badge")}
           </div>
 
@@ -87,7 +87,7 @@ export function HeroBanner({
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button
               size="sm"
-              className="h-8 sm:h-9 gap-1.5 rounded-full border-0 bg-emerald-400 px-4 text-[11px] font-bold text-[#082A2C] shadow-md transition-all hover:bg-emerald-300 hover:shadow-lg sm:text-xs"
+              className="masar-hero-cta h-9 sm:h-9 gap-1.5 rounded-full border-0 bg-[#FF8748] px-5 text-[12px] font-bold text-[#25150E] shadow-md transition-all hover:bg-[#FFA26B] hover:shadow-lg sm:text-xs lg:flex-none"
               onClick={() => navigate("create-shipment")}
             >
               <Plus className="h-4 w-4" />
@@ -95,10 +95,11 @@ export function HeroBanner({
               <ArrowLeft className="h-3.5 w-3.5 rtl-flip" />
             </Button>
 
+            {/* Track shipment — simple, professional ghost button (reference style) */}
             <Button
               size="sm"
               variant="outline"
-              className="h-8 sm:h-9 gap-1.5 rounded-full border-white/20 bg-white/[0.06] px-4 text-[11px] font-semibold text-white backdrop-blur-sm transition-all hover:border-white/40 hover:bg-white/[0.13] hover:text-white sm:text-xs"
+              className="masar-hero-track h-9 sm:h-9 gap-1.5 rounded-full border-white/25 bg-white/[0.06] px-4 text-[11px] font-semibold text-white backdrop-blur-sm transition-all hover:border-white/45 hover:bg-white/[0.14] hover:text-white sm:text-xs"
               onClick={() => navigate("tracking")}
             >
               <Truck className="h-4 w-4" />
@@ -114,7 +115,7 @@ export function HeroBanner({
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.12]">
-                  <Wallet className="h-4 w-4 text-emerald-200" />
+                  <Wallet className="h-4 w-4 text-orange-200" />
                 </div>
 
                 <div>
@@ -127,7 +128,7 @@ export function HeroBanner({
                 </div>
               </div>
 
-              <span className="rounded-full border border-white/10 bg-white/[0.08] px-2.5 py-1 text-[9px] font-semibold tracking-wider text-emerald-100">
+              <span className="rounded-full border border-white/10 bg-white/[0.08] px-2.5 py-1 text-[9px] font-semibold tracking-wider text-orange-100">
                 {t("common.sarCode")}
               </span>
             </div>
@@ -199,8 +200,8 @@ export function HeroBanner({
             {/* Wallet Action */}
             <Button
               size="sm"
-              className="mt-3 h-8 sm:h-9 w-full gap-1.5 rounded-xl bg-emerald-500 text-xs font-bold text-white shadow-sm transition-all hover:bg-emerald-400"
-              onClick={() => navigate("wallet")}
+              className="mt-3 h-8 sm:h-9 w-full gap-1.5 rounded-xl bg-[#DC622F] text-xs font-bold text-white shadow-sm transition-all hover:bg-[#E8733D]"
+              onClick={() => navigate("wallet", { topup: "1" })}
             >
               <Plus className="h-3.5 w-3.5" />
               {t("dashboard.hero.topupWallet")}

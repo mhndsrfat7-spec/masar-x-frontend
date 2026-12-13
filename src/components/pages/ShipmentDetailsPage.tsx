@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { useRouterStore } from "@/store/routerStore";
 import { useAuth } from "@/hooks/useAuth";
 import { useShipmentDetails } from "@/hooks/useShipments";
-import { shipmentsApi } from "@/lib/api/services";
+import { shipmentsApi, proxifyBackendUrl } from "@/lib/api/services";
 import { ApiClientError } from "@/lib/api/client";
 import { PageHeader, BackButton } from "@/components/common/PageHeader";
 import { LoadingState, ErrorState } from "@/components/common/StateViews";
@@ -122,15 +122,48 @@ export function ShipmentDetailsPage() {
 
   const handlePrint = async () => {
     if (!token) return;
+    // Reserve the tab during the click gesture so browsers do not block the
+    // label window after the asynchronous API response arrives.
+    const labelWindow = window.open("about:blank", "_blank");
+    if (labelWindow) labelWindow.opener = null;
     setPrinting(true);
     try {
       const res = await shipmentsApi.label(token, item.id);
-      if (res?.url) {
-        window.open(res.url, "_blank", "noopener,noreferrer");
+      const rawUrl = typeof res?.url === "string" ? res.url.trim() : "";
+      // The backend returns a relative "/api/v1/shipments/{id}/label-file"
+      // path. Route it through the proxy so the browser actually reaches the
+      // backend instead of 404'ing on the frontend host. Absolute https URLs
+      // pass through untouched.
+      const isInternalRelative = rawUrl.startsWith("/") && !rawUrl.startsWith("//");
+      const labelUrl = rawUrl && rawUrl !== "#" ? proxifyBackendUrl(rawUrl) : null;
+      if (labelUrl) {
+        if (isInternalRelative) {
+          const resp = await fetch(labelUrl, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const blob = await resp.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          if (labelWindow) {
+            labelWindow.location.replace(blobUrl);
+            window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+          } else {
+            URL.revokeObjectURL(blobUrl);
+            toast.error(t("shipmentDetailsPage.labelPopupBlockedToast"));
+          }
+        } else if (labelWindow) {
+          labelWindow.location.replace(labelUrl);
+        } else {
+          toast.error(t("shipmentDetailsPage.labelPopupBlockedToast"));
+        }
       } else {
+        labelWindow?.close();
         toast.info(t("shipmentDetailsPage.noLabelAvailableToast"));
       }
     } catch (e) {
+      labelWindow?.close();
       toast.error(
         e instanceof ApiClientError ? e.message : t("shipmentDetailsPage.fetchLabelFailedToast")
       );
@@ -139,10 +172,50 @@ export function ShipmentDetailsPage() {
     }
   };
 
-  const price = item.totalHal ? halToSar(item.totalHal) : item.price ?? 0;
-  const codAmount = item.codAmountHal
-    ? halToSar(item.codAmountHal)
-    : item.codAmount ?? 0;
+  const price =
+    typeof item.totalHal === "number" && Number.isFinite(item.totalHal)
+      ? halToSar(item.totalHal)
+      : typeof item.price === "number" && Number.isFinite(item.price)
+        ? item.price
+        : null;
+  const codAmount =
+    typeof item.codAmountHal === "number" && Number.isFinite(item.codAmountHal)
+      ? halToSar(item.codAmountHal)
+      : typeof item.codAmount === "number" && Number.isFinite(item.codAmount)
+        ? item.codAmount
+        : 0;
+  const piecesCount =
+    typeof item.pieces === "number" && item.pieces > 0
+      ? item.pieces
+      : typeof item.quantity === "number" && item.quantity > 0
+        ? item.quantity
+        : item.packages?.reduce(
+            (total, pkg) => total + (typeof pkg.quantity === "number" && pkg.quantity > 0 ? pkg.quantity : 1),
+            0
+          ) || 1;
+  const packageHasWeight = item.packages?.some(
+    (pkg) =>
+      (typeof pkg.weightGrams === "number" && Number.isFinite(pkg.weightGrams) && pkg.weightGrams >= 0) ||
+      (typeof pkg.weight === "number" && Number.isFinite(pkg.weight) && pkg.weight >= 0)
+  ) ?? false;
+  const packageWeightGrams = (item.packages ?? []).reduce((total, pkg) => {
+    const quantity = typeof pkg.quantity === "number" && pkg.quantity > 0 ? pkg.quantity : 1;
+    if (typeof pkg.weightGrams === "number" && Number.isFinite(pkg.weightGrams) && pkg.weightGrams >= 0) {
+      return total + pkg.weightGrams * quantity;
+    }
+    if (typeof pkg.weight === "number" && Number.isFinite(pkg.weight) && pkg.weight >= 0) {
+      return total + pkg.weight * 1000 * quantity;
+    }
+    return total;
+  }, 0);
+  const weightGrams =
+    typeof item.weightGrams === "number" && Number.isFinite(item.weightGrams) && item.weightGrams >= 0
+      ? Math.round(item.weightGrams)
+      : typeof item.weight === "number" && Number.isFinite(item.weight) && item.weight >= 0
+        ? Math.round(item.weight * 1000)
+        : packageHasWeight
+          ? Math.round(packageWeightGrams)
+          : null;
 
   return (
     <div className="space-y-6">
@@ -342,18 +415,12 @@ export function ShipmentDetailsPage() {
               <DetailRow
                 icon={<Package className="h-4 w-4" />}
                 label={t("shipmentDetailsPage.piecesCount")}
-                value={String(item.pieces ?? item.packages?.length ?? 1)}
+                value={String(piecesCount)}
               />
               <DetailRow
                 icon={<Hash className="h-4 w-4" />}
                 label={t("shipmentDetailsPage.weightGrams")}
-                value={
-                  item.weightGrams
-                    ? String(item.weightGrams)
-                    : item.weight
-                    ? String(item.weight * 1000)
-                    : t("common.none")
-                }
+                value={weightGrams !== null ? String(weightGrams) : t("common.none")}
                 ltr
               />
               <DetailRow
@@ -381,7 +448,7 @@ export function ShipmentDetailsPage() {
               <DetailRow
                 icon={<Banknote className="h-4 w-4" />}
                 label={t("shipmentDetailsPage.cost")}
-                value={price ? formatSAR(price) : t("common.none")}
+                value={price !== null ? formatSAR(price, { unit: "sar" }) : t("common.none")}
                 ltr
               />
             </CardContent>

@@ -1,14 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/i18n";
+import { LegalDocsDialog } from "@/components/common/LegalDocsDialog";
 
 /**
  * Footer shown at the bottom of auth forms.
  * Reads "تسجيل دخول آمن ومشفّر" + privacy + terms links.
+ * The terms/privacy links open in-app LegalDocsDialogs instead of dead
+ * `href="#"` anchors, so the legal content is reachable before signup.
  */
 export function SecureFooter() {
   const { t } = useTranslation();
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   return (
     <div className="space-y-2">
@@ -18,15 +24,25 @@ export function SecureFooter() {
       </div>
       <p className="text-center text-[10px] leading-relaxed text-muted-foreground/80">
         {t("auth.termsAgreementPrefix")}{" "}
-        <a href="#" className="underline hover:text-primary">
+        <button
+          type="button"
+          className="underline hover:text-primary"
+          onClick={() => setTermsOpen(true)}
+        >
           {t("auth.termsOfUse")}
-        </a>{" "}
+        </button>{" "}
         {t("auth.and")}{" "}
-        <a href="#" className="underline hover:text-primary">
+        <button
+          type="button"
+          className="underline hover:text-primary"
+          onClick={() => setPrivacyOpen(true)}
+        >
           {t("auth.privacyPolicy")}
-        </a>{" "}
+        </button>{" "}
         {t("auth.termsAgreementSuffix")}
       </p>
+      <LegalDocsDialog open={termsOpen} onOpenChange={setTermsOpen} doc="terms" />
+      <LegalDocsDialog open={privacyOpen} onOpenChange={setPrivacyOpen} doc="privacy" />
     </div>
   );
 }

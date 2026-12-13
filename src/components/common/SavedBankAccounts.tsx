@@ -10,6 +10,7 @@ import {
   Landmark,
   Loader2,
   Edit3,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,11 +63,15 @@ export function SavedBankAccounts({
   onSelect,
   compact = false,
 }: SavedBankAccountsProps) {
-  const { t, dict } = useTranslation();
+  const { t, dict, locale } = useTranslation();
   const saudiBanks = BANK_KEYS.map((k) => dict.bankAccounts.banks[k]);
 
   const [accounts, setAccounts] = useState<SavedBankAccount[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadedForToken, setLoadedForToken] = useState<string | null>(null);
+  // True when the initial load FAILED (distinct from a successfully-loaded
+  // empty list — the error row replaces the "no accounts" empty state).
+  const [loadError, setLoadError] = useState(false);
+  const loading = Boolean(token && loadedForToken !== token);
   const [addOpen, setAddOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -81,20 +86,43 @@ export function SavedBankAccounts({
 
   const load = useCallback(async () => {
     if (!token) return;
-    setLoading(true);
     try {
       const list = await bankAccountsApi.list(token);
       setAccounts(list);
+      setLoadError(false);
     } catch {
-      // silent
+      setLoadError(true);
     } finally {
-      setLoading(false);
+      setLoadedForToken(token);
     }
   }, [token]);
 
   useEffect(() => {
+    if (!token) return;
+    let active = true;
+    bankAccountsApi
+      .list(token)
+      .then((list) => {
+        if (!active) return;
+        setAccounts(list);
+        setLoadError(false);
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
+      .finally(() => {
+        if (active) setLoadedForToken(token);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  /** Retry a failed load — flips back to the loading spinner, then re-fetches. */
+  const handleRetryLoad = () => {
+    setLoadedForToken(null);
     void load();
-  }, [load]);
+  };
 
   const resetForm = () => {
     setLabel("");
@@ -208,7 +236,7 @@ export function SavedBankAccounts({
                 {t("bankAccounts.addAccount")}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md" aria-describedby={undefined}>
               <DialogHeader>
                 <DialogTitle>
                   {editingId ? t("bankAccounts.editAccountTitle") : t("bankAccounts.addAccountTitle")}
@@ -296,6 +324,16 @@ export function SavedBankAccounts({
         <div className="flex items-center gap-2 text-xs text-muted-foreground py-4">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {t("bankAccounts.loadingAccounts")}
+        </div>
+      ) : loadError ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {locale === "ar" ? "تعذّر تحميل الحسابات البنكية" : "Failed to load bank accounts"}
+          </span>
+          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={handleRetryLoad}>
+            {t("common.retry")}
+          </Button>
         </div>
       ) : accounts.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4 text-center">

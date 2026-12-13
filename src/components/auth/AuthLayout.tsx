@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { BrandPanel } from "@/components/brand/BrandPanel";
 import { LogoMark } from "@/components/brand/Logo";
 import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
+import { LegalDocsDialog } from "@/components/common/LegalDocsDialog";
 import { useTranslation } from "@/i18n";
 
 interface AuthLayoutProps {
@@ -20,6 +22,7 @@ interface AuthLayoutProps {
  */
 export function AuthLayout({ children, variant = "login" }: AuthLayoutProps) {
   const { t } = useTranslation();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   return (
     // Fixed full-height container: the outer screen and the green brand panel
@@ -38,12 +41,13 @@ export function AuthLayout({ children, variant = "login" }: AuthLayoutProps) {
           </div>
           <div className="flex items-center gap-3">
             <LanguageSwitcher variant="auth" />
-            <a
-              href="#"
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
               className="hidden sm:inline text-xs text-muted-foreground hover:text-primary transition-colors"
             >
               {t("common.help")}
-            </a>
+            </button>
           </div>
         </header>
 
@@ -65,6 +69,8 @@ export function AuthLayout({ children, variant = "login" }: AuthLayoutProps) {
           {t("common.allRightsReserved", { year: new Date().getFullYear() })}
         </footer>
       </div>
+
+      <LegalDocsDialog open={helpOpen} onOpenChange={setHelpOpen} doc="help" />
     </div>
   );
 }

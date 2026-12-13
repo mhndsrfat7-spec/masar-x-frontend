@@ -73,13 +73,13 @@ export function QuickCodeLookup({
     <form
       onSubmit={handleLookup}
       className={cn(
-        "rounded-lg border bg-emerald-50/40 p-2.5 transition-all",
-        flash ? "border-emerald-500 ring-2 ring-emerald-500/40" : "border-emerald-200",
+        "rounded-lg border bg-emerald-50/40 dark:bg-emerald-500/10 p-2.5 transition-all",
+        flash ? "border-emerald-500 ring-2 ring-emerald-500/40" : "border-emerald-200 dark:border-emerald-500/30",
         className
       )}
     >
       <div className="flex items-center gap-2">
-        <Search className="h-3.5 w-3.5 text-emerald-600 shrink-0 ms-1" />
+        <Search className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300 shrink-0 ms-1" />
         <input
           type="text"
           value={code}

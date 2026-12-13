@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect } from "react";
 import { useAuthStore } from "@/store/authStore";
-import { authApi, isDemoMode } from "@/lib/api/services";
+import { authApi, isDemoMode, normalizeUserProfile } from "@/lib/api/services";
 import type { AccountType, AuthSession, UserProfile } from "@/types/api";
 import { ApiClientError } from "@/lib/api/client";
 import { useRouterStore } from "@/store/routerStore";
 import { tStatic } from "@/i18n";
+import { enablePushAfterLogin } from "@/lib/push";
 
 /** UI-friendly alias — convert from MERCHANT/INDIVIDUAL to merchant/customer. */
 export type UiAccountType = "merchant" | "customer";
@@ -29,8 +30,20 @@ export function useAuth() {
   const clear = useAuthStore((s) => s.clear);
   const update = useAuthStore((s) => s.update);
   const navigate = useRouterStore((s) => s.navigate);
+  const pendingRoute = useRouterStore((s) => s.pendingRoute);
+  const setPendingRoute = useRouterStore((s) => s.setPendingRoute);
 
   const token = session?.accessToken ?? null;
+
+  // On first mount: drop any leftover demo/phantom session so a returning user
+  // with a stale or expired token does not land on a blank dashboard. Demo
+  // tokens are only valid in demo mode; in real mode they must never survive.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!isDemoMode() && session?.accessToken?.startsWith("demo-")) {
+      clear();
+    }
+  }, [hydrated, session, clear]);
 
   // Fetch current user when token changes.
   useEffect(() => {
@@ -41,14 +54,21 @@ export function useAuth() {
         .then((u) => {
           if (!cancelled) setUser(u);
         })
-        .catch(() => {
-          /* ignore on initial hydration */
+        .catch((err) => {
+          // If the access token is rejected (expired / revoked) and the
+          // refresh cookie can't renew it, the client already retried once.
+          // A 401 here means we cannot recover — clear the session so the
+          // router sends the user back to login instead of rendering an
+          // empty dashboard forever.
+          if (err instanceof ApiClientError && err.status === 401) {
+            clear();
+          }
         });
     }
     return () => {
       cancelled = true;
     };
-  }, [token, user, setUser]);
+  }, [token, user, setUser, clear]);
 
   const requestOtp = useCallback(
     (phone: string, accountType: UiAccountType) => {
@@ -74,24 +94,32 @@ export function useAuth() {
         accountType: apiAccountType,
         phone: resp.phone ?? phone,
       });
-      const legacyResponse = resp as AuthSession & Partial<UserProfile>;
-      const profile = resp.user ?? {
-        id: legacyResponse.id,
-        name: legacyResponse.name,
-        fullName: legacyResponse.fullName,
-        email: legacyResponse.email,
-        role: legacyResponse.role,
-        status: legacyResponse.status,
-      };
+      // Normalize the nested user envelope (OTP verify / login return
+      // { user: { user, store, wallet } }) so the store holds a flat profile
+      // with store + nationalId + city instead of the raw nested blob.
+      const profile = normalizeUserProfile(resp);
       setUser({
         ...profile,
         phone: profile.phone ?? resp.phone ?? phone,
         accountType: profile.accountType ?? apiAccountType,
       });
-      navigate("dashboard");
+      const destination = pendingRoute;
+      setPendingRoute(null);
+      navigate(destination?.route ?? "dashboard", destination?.params);
+      // Request notification permission + subscribe to Web Push right after
+      // login. This is fire-and-forget: it never blocks navigation and never
+      // throws into the login flow. The user can always change their choice
+      // later from the notifications dropdown. We delay slightly so the SW
+      // registration has time to settle on first load.
+      const accessTokenValue = accessToken;
+      setTimeout(() => {
+        enablePushAfterLogin(accessTokenValue).catch(() => {
+          /* silent — push is a non-critical enhancement */
+        });
+      }, 1500);
       return resp;
     },
-    [setSession, setUser, navigate]
+    [setSession, setUser, navigate, pendingRoute, setPendingRoute]
   );
 
   const verifyOtp = useCallback(
@@ -146,8 +174,10 @@ export function useAuth() {
   const completeProfile = useCallback(
     async (patch: Partial<UserProfile>) => {
       if (!token) throw new Error("not_authenticated");
+      // authApi.updateMe already normalizes the merged user+store response,
+      // so what we persist in the store is flat and complete (no field loss).
       const updated = await authApi.updateMe(token, patch);
-      update(updated);
+      update(normalizeUserProfile(updated));
       return updated;
     },
     [token, update]

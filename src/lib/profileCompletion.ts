@@ -3,15 +3,23 @@
 import type { UserProfile } from "@/types/api";
 
 /**
- * Restricted-browsing mode helpers.
+ * Restricted-browsing & profile-completion helpers.
  *
- * When a user skips the profile step at registration, the account is marked
- * incomplete: they can browse prices and pages, but creating shipments and
- * wallet operations are blocked until they fill in their profile (name, email,
- * and merchant store details for merchants).
+ * A user is "restricted" (cannot create/issue shipments) until their account
+ * is verified. Verification means:
  *
- * The flag is persisted in localStorage under `masar-x-profile-incomplete`
- * so it survives reloads and is also reflected in the auth store user object.
+ *   - everyone: full name + national id/residence (10 digits starting with 1
+ *     or 2) + city + address (national short code OR detailed address)
+ *   - merchants additionally: store name + commercial register / freelance
+ *     document (4–20 digits)
+ *
+ * The restriction can be raised two ways:
+ *   1. The user explicitly skips the profile step at registration → flag set,
+ *      lifted only when they complete the fields in the Profile page.
+ *   2. The profile is missing required fields → computed from the user object.
+ *
+ * The flag is persisted in localStorage so it survives reloads and is also
+ * reflected via isProfileComplete() on the auth store user object.
  */
 
 const STORAGE_KEY = "masar-x-profile-incomplete";
@@ -40,28 +48,82 @@ export function setProfileIncompleteFlag(incomplete: boolean): void {
   }
 }
 
+/** Saudi national id / iqama: 10 digits, first digit 1 (citizen) or 2 (resident). */
+export function isValidNationalId(value?: string): boolean {
+  if (!value) return false;
+  const d = value.replace(/\D/g, "");
+  return d.length === 10 && (d.startsWith("1") || d.startsWith("2"));
+}
+
+function isMerchantAccount(user: UserProfile | null | undefined): boolean {
+  const accountTypeLower = String(user?.accountType ?? "").toLowerCase();
+  return accountTypeLower === "merchant" || accountTypeLower === "business";
+}
+
 /**
- * Whether the given user profile is substantively complete:
- *  - has a name (>= 3 chars)
- *  - has an email
- *  - merchants also need a store name + commercial register
+ * The specific fields still missing for verification, keyed for i18n. Returned
+ * in a stable order so the banner and the restriction modal list the same
+ * gaps the user actually has.
+ */
+export type MissingField =
+  | "fullName"
+  | "nationalId"
+  | "city"
+  | "address"
+  | "storeName"
+  | "crNumber";
+
+export function getMissingProfileFields(
+  user: UserProfile | null | undefined
+): MissingField[] {
+  if (!user) return ["fullName", "nationalId", "city", "address"];
+  const missing: MissingField[] = [];
+
+  if ((user.name ?? user.fullName ?? "").trim().length < 2) missing.push("fullName");
+
+  const natId = user.nationalId ?? user.nationalIdOrIqama;
+  if (!isValidNationalId(natId)) missing.push("nationalId");
+
+  const hasCity = Boolean(
+    (user.city && user.city.trim()) || user.cityId || user.store?.city || user.store?.cityId
+  );
+  if (!hasCity) missing.push("city");
+
+  const hasAddress = Boolean(
+    (user.address && user.address.trim()) ||
+      (user.shortCode && user.shortCode.trim()) ||
+      (user.nationalShortCode && user.nationalShortCode.trim()) ||
+      (user.store?.address && user.store.address.trim()) ||
+      (user.store?.addressText && user.store.addressText.trim()) ||
+      (user.store?.nationalShortCode && user.store.nationalShortCode.trim())
+  );
+  if (!hasAddress) missing.push("address");
+
+  if (isMerchantAccount(user)) {
+    if ((user.store?.name ?? user.store?.storeName ?? "").trim().length < 2) {
+      missing.push("storeName");
+    }
+    const cr = user.store?.crNumber ?? user.store?.commercialRegister;
+    const crDigits = (cr ?? "").replace(/\D/g, "");
+    if (crDigits.length < 4 || crDigits.length > 20) {
+      missing.push("crNumber");
+    }
+  }
+
+  return missing;
+}
+
+/**
+ * Whether the given user profile is verified and complete enough to create
+ * shipments: no required field missing.
  */
 export function isProfileComplete(user: UserProfile | null | undefined): boolean {
-  if (!user) return false;
-  const hasName = (user.name ?? user.fullName ?? "").trim().length >= 3;
-  const hasEmail = !!(user.email && user.email.trim());
-  const accountTypeLower = String(user.accountType ?? "").toLowerCase();
-  const isMerchant = accountTypeLower === "merchant" || accountTypeLower === "business";
-  const hasStore =
-    !isMerchant ||
-    ((user.store?.name ?? "").trim().length >= 2 &&
-      (user.store?.commercialRegister ?? user.store?.crNumber ?? "").trim().length >= 4);
-  return hasName && hasEmail && hasStore;
+  return getMissingProfileFields(user).length === 0;
 }
 
 /**
  * Combined restriction check: the user is restricted if EITHER the explicit
- * skip flag is set OR their profile is missing required fields.
+ * skip flag is set OR their profile is missing required verification fields.
  */
 export function isProfileRestricted(user: UserProfile | null | undefined): boolean {
   if (isProfileIncompleteFlag()) return true;

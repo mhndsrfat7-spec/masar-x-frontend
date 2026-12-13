@@ -49,13 +49,13 @@ const STATUS_STYLE_MAP: Record<string, StatusStyleMeta> = {
   PENDING: {
     key: "PENDING",
     icon: Clock,
-    className: "bg-amber-50 text-amber-700 border-amber-200",
+    className: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30",
     dot: "bg-amber-500",
   },
   PROCESSING: {
     key: "PROCESSING",
     icon: Clock,
-    className: "bg-blue-50 text-blue-700 border-blue-200",
+    className: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/30",
     dot: "bg-blue-500",
   },
   IN_TRANSIT: {
@@ -73,31 +73,31 @@ const STATUS_STYLE_MAP: Record<string, StatusStyleMeta> = {
   DELIVERED: {
     key: "DELIVERED",
     icon: CheckCircle2,
-    className: "bg-green-50 text-green-700 border-green-200",
+    className: "bg-green-50 text-green-700 border-green-200 dark:bg-green-500/10 dark:text-green-300 dark:border-green-500/30",
     dot: "bg-green-600",
   },
   CANCELLED: {
     key: "CANCELLED",
     icon: XCircle,
-    className: "bg-red-50 text-red-700 border-red-200",
+    className: "bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/30",
     dot: "bg-red-500",
   },
   CANCELED: {
     key: "CANCELED",
     icon: XCircle,
-    className: "bg-red-50 text-red-700 border-red-200",
+    className: "bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/30",
     dot: "bg-red-500",
   },
   RETURNED: {
     key: "RETURNED",
     icon: RotateCcw,
-    className: "bg-orange-50 text-orange-700 border-orange-200",
+    className: "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:border-orange-500/30",
     dot: "bg-orange-500",
   },
   FAILED: {
     key: "FAILED",
     icon: AlertCircle,
-    className: "bg-red-50 text-red-700 border-red-200",
+    className: "bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/30",
     dot: "bg-red-500",
   },
 };

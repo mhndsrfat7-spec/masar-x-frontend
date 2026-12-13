@@ -8,11 +8,36 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#F8FAFB",
-  "theme_color": "#0D3B3E",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "background_color": "#101113",
+  "theme_color": "#101113",
+  "categories": ["business", "finance", "logistics", "productivity", "shopping"],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/mw-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/mw-app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/mw-app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "شحنة جديدة",
+      "short_name": "شحنة",
+      "description": "إنشاء شحنة جديدة",
+      "url": "/?route=create-shipment",
+      "icons": [{ "src": "/mw-app-icon.png", "sizes": "512x512", "type": "image/png" }]
+    },
+    {
+      "name": "المحفظة",
+      "short_name": "المحفظة",
+      "description": "عرض رصيد المحفظة وشحنها",
+      "url": "/?route=wallet",
+      "icons": [{ "src": "/mw-app-icon.png", "sizes": "512x512", "type": "image/png" }]
+    },
+    {
+      "name": "تتبع شحنة",
+      "short_name": "تتبع",
+      "description": "تتبع شحنة برقم البوليصة",
+      "url": "/?route=tracking",
+      "icons": [{ "src": "/mw-app-icon.png", "sizes": "512x512", "type": "image/png" }]
+    }
   ]
 }

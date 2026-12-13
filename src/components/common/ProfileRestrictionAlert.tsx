@@ -27,19 +27,19 @@ export function ProfileRestrictionAlert({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-amber-200 bg-amber-50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        "rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
         className
       )}
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-200/60 text-amber-700">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-200/60 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
           <AlertTriangle className="h-5 w-5" />
         </span>
         <div>
-          <p className="text-sm font-semibold text-amber-900">
+          <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
             {t("restriction.alertTitle")}
           </p>
-          <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
+          <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5 leading-relaxed">
             {t("restriction.alertDesc")}
           </p>
         </div>

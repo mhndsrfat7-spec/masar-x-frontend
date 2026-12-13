@@ -2,11 +2,12 @@
 
 import { HeroBanner } from "@/components/dashboard/HeroBanner";
 import { QuickActions } from "@/components/dashboard/QuickActions";
+import { FirstShipmentBanner } from "@/components/dashboard/FirstShipmentBanner";
 import { StatsCards } from "@/components/dashboard/StatsCards";
 import { RecentShipments } from "@/components/dashboard/RecentShipments";
 import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
 import { QuickQuoteWidget } from "@/components/dashboard/QuickQuoteWidget";
-import { QuickNav, BrandPromoCard } from "@/components/dashboard/QuickNav";
+import { BrandPromoCard } from "@/components/dashboard/QuickNav";
 import { useAuth } from "@/hooks/useAuth";
 import { useShipments } from "@/hooks/useShipments";
 import { useWallet } from "@/hooks/useWallet";
@@ -32,11 +33,13 @@ export function DashboardPage() {
         codPendingHal={wallet?.codPendingHal}
       />
 
-      {/* Capsule-style quick navigation bar — 6 sections */}
-      <QuickNav />
+    {/* First-shipment guidance banner — mobile only, full-width */}
+      <FirstShipmentBanner />
 
       {/* Quick services grid */}
       <QuickActions />
+
+      
 
       {/* Stats row — KPI cards */}
       <StatsCards stats={stats} loading={shipmentsLoading} />

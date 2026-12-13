@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ShieldCheck, Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,14 +45,14 @@ export function PasswordConfirmModal({
   const [error, setError] = useState<string | null>(null);
   const { t } = useTranslation();
 
-  // Reset state when modal opens
-  useEffect(() => {
-    if (open) {
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
       setPassword("");
       setBusy(false);
       setError(null);
     }
-  }, [open]);
+    onOpenChange(nextOpen);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,7 +69,7 @@ export function PasswordConfirmModal({
     try {
       await securityApi.verifyPassword(token, password);
       await onConfirmed();
-      onOpenChange(false);
+      handleOpenChange(false);
     } catch (e) {
       const err = e as ApiClientError;
       const msg = err.message || t("passwordModal.wrongPasswordError");
@@ -81,7 +81,7 @@ export function PasswordConfirmModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-sm p-0">
         <DialogHeader className="px-5 pt-5">
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -127,7 +127,7 @@ export function PasswordConfirmModal({
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => handleOpenChange(false)}
               disabled={busy}
               className="flex-1"
             >

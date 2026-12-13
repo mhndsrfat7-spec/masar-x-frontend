@@ -27,12 +27,18 @@ interface StatItem {
   icon: LucideIcon;
   color: string;
   bg: string;
+  /** Solid accent strip color (top bar on mobile tiles) */
+  accent: string;
   isMoney?: boolean;
 }
 
 /**
  * StatsCards — all 6 status cards arranged in a SINGLE sleek row (`grid-cols-6`)
- * on both mobile and desktop, eliminating excessive vertical whitespace.
+ * on desktop, and a clean 2×3 grid of rounded tiles on mobile.
+ *
+ * Mobile tiles use a soft rounded surface with a colored top accent strip and a
+ * square icon chip (no circles), matching the reference design language. All
+ * values and labels are preserved exactly — only the visual treatment changes.
  */
 export function StatsCards({ stats, loading }: StatsCardsProps) {
   const { t, dir, locale } = useTranslation();
@@ -54,40 +60,45 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
       mobileLabel: t("dashboard.stats.totalShort"),
       value: total,
       icon: Package,
-      color: "text-emerald-600",
-      bg: "bg-emerald-50",
+      color: "text-emerald-600 dark:text-emerald-300",
+      bg: "bg-emerald-50 dark:bg-emerald-500/10",
+      accent: "bg-emerald-500",
     },
     {
       label: t("dashboard.stats.inTransit"),
       mobileLabel: t("dashboard.stats.inTransitShort"),
       value: inTransit,
       icon: Truck,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
+      color: "text-blue-600 dark:text-blue-300",
+      bg: "bg-blue-50 dark:bg-blue-500/10",
+      accent: "bg-blue-500",
     },
     {
       label: t("dashboard.stats.delivered"),
       mobileLabel: t("dashboard.stats.deliveredShort"),
       value: delivered,
       icon: CheckCircle2,
-      color: "text-teal-600",
-      bg: "bg-teal-50",
+      color: "text-teal-600 dark:text-teal-300",
+      bg: "bg-teal-50 dark:bg-teal-500/10",
+      accent: "bg-teal-500",
     },
     {
       label: t("dashboard.stats.processing"),
       mobileLabel: t("dashboard.stats.processingShort"),
       value: pending,
       icon: Clock,
-      color: "text-amber-600",
-      bg: "bg-amber-50",
+      color: "text-amber-600 dark:text-amber-300",
+      bg: "bg-amber-50 dark:bg-amber-500/10",
+      accent: "bg-amber-500",
     },
     {
       label: t("dashboard.stats.shipmentsValue"),
       mobileLabel: t("dashboard.stats.shipmentsValueShort"),
       value: totalValue,
       icon: TrendingUp,
-      color: "text-purple-600",
-      bg: "bg-purple-50",
+      color: "text-purple-600 dark:text-purple-300",
+      bg: "bg-purple-50 dark:bg-purple-500/10",
+      accent: "bg-purple-500",
       isMoney: true,
     },
     {
@@ -95,8 +106,9 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
       mobileLabel: t("dashboard.stats.codCollectedShort"),
       value: codCollected,
       icon: Banknote,
-      color: "text-rose-600",
-      bg: "bg-rose-50",
+      color: "text-rose-600 dark:text-rose-300",
+      bg: "bg-rose-50 dark:bg-rose-500/10",
+      accent: "bg-rose-500",
       isMoney: true,
     },
   ];
@@ -104,58 +116,114 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
   const numberLocale = locale === "en" ? "en-US" : "ar-SA";
 
   return (
-    <div dir={dir} className="grid grid-cols-6 gap-1.5 sm:gap-2.5 lg:gap-3">
+    <div
+      dir={dir}
+      className="grid grid-cols-6 gap-1.5 sm:gap-2.5 lg:gap-3"
+    >
       {items.map((it) => {
         const Icon = it.icon;
         return (
           <Card
-  key={it.label}
-  className="overflow-hidden border-0 bg-transparent shadow-none rounded-none sm:border sm:bg-card sm:rounded-xl sm:shadow-card-soft sm:hover:shadow-card-hover sm:hover:-translate-y-0.5 transition-all"
->
-            <CardContent className="px-1 py-1 sm:p-3 flex flex-col items-center justify-center text-center">
-              {/* Elegant circular icons on mobile; original style on desktop */}
-              <div
-                className={cn(
-                  "flex h-8 w-8 sm:h-8 sm:w-8 items-center justify-center rounded-full sm:rounded-lg mb-1.5 shrink-0 shadow-sm sm:shadow-none ring-2 ring-white/80 sm:ring-0",
-                  it.bg,
-                  it.color
-                )}
-              >
-                <Icon className="h-4 w-4 sm:h-4 sm:w-4" />
+            key={it.label}
+            className={cn(
+              "masar-stat-card overflow-hidden transition-all",
+              // Mobile: rounded tile with top accent strip (non-circular)
+              "sm:border sm:bg-card sm:rounded-xl sm:shadow-card-soft sm:hover:shadow-card-hover sm:hover:-translate-y-0.5",
+              "border-0 bg-transparent shadow-none rounded-none"
+            )}
+          >
+            <CardContent className="p-0 sm:p-3">
+              {/* ===== MOBILE TILE (hidden on sm+) ===== */}
+              <div className="sm:hidden relative flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-2.5 overflow-hidden">
+                {/* Colored top accent strip */}
+                <span
+                  className={cn(
+                    "absolute inset-x-0 top-0 h-1",
+                    it.accent
+                  )}
+                  aria-hidden="true"
+                />
+                <div className="flex items-center justify-between">
+                  <div
+                    className={cn(
+                      "flex h-7 w-7 items-center justify-center rounded-lg",
+                      it.bg
+                    )}
+                  >
+                    <Icon className={cn("h-3.5 w-3.5", it.color)} />
+                  </div>
+                  <span
+                    className={cn("h-1.5 w-1.5 rounded-full", it.accent)}
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="mt-2">
+                  {loading ? (
+                    <div className="shimmer h-4 w-12 rounded" />
+                  ) : (
+                    <p
+                      className={cn(
+                        "font-extrabold text-foreground tabular-nums leading-tight",
+                        it.isMoney ? "text-base" : "text-xl"
+                      )}
+                      dir={it.isMoney ? "ltr" : undefined}
+                    >
+                      {it.isMoney
+                        ? formatSAR(Number(it.value) || 0, {
+                            withSymbol: false,
+                          })
+                        : new Intl.NumberFormat(numberLocale).format(
+                            Number(it.value) || 0
+                          )}
+                    </p>
+                  )}
+                  <p className="text-[10px] font-medium text-muted-foreground leading-tight mt-0.5">
+                    {it.mobileLabel}
+                  </p>
+                </div>
               </div>
 
-              {/* Short label on small mobile; full label on sm+ */}
-              <p className="text-[9px] sm:hidden font-medium text-muted-foreground leading-tight truncate w-full mb-0.5">
-                {it.mobileLabel}
-              </p>
-              <p className="hidden sm:block text-[11px] font-medium text-muted-foreground leading-tight truncate w-full mb-0.5">
-                {it.label}
-              </p>
-
-              {loading ? (
-                <div className="shimmer h-4 sm:h-5 w-10 sm:w-14 rounded mx-auto" />
-              ) : (
-                <p
+              {/* ===== DESKTOP TILE (hidden below sm, unchanged) ===== */}
+              <div className="hidden sm:flex flex-col items-center justify-center text-center">
+                <div
                   className={cn(
-                    "text-[11px] sm:text-sm lg:text-base font-extrabold text-foreground tabular-nums leading-tight truncate w-full",
-                    it.isMoney && "text-[10px] sm:text-xs lg:text-sm"
+                    "flex h-8 w-8 items-center justify-center rounded-lg mb-1.5 shrink-0",
+                    it.bg,
+                    it.color
                   )}
-                  dir={it.isMoney ? "ltr" : undefined}
                 >
-                  {it.isMoney
-                    ? formatSAR(Number(it.value) || 0, {
-                        withSymbol: false,
-                      })
-                    : new Intl.NumberFormat(numberLocale).format(
-                        Number(it.value) || 0
-                      )}
-                  {it.isMoney && (
-                    <span className="hidden sm:inline text-[10px] font-normal text-muted-foreground ms-0.5">
-                      {t("common.sar")}
-                    </span>
-                  )}
+                  <Icon className="h-4 w-4" />
+                </div>
+
+                <p className="text-[11px] font-medium text-muted-foreground leading-tight truncate w-full mb-0.5">
+                  {it.label}
                 </p>
-              )}
+
+                {loading ? (
+                  <div className="shimmer h-5 w-14 rounded mx-auto" />
+                ) : (
+                  <p
+                    className={cn(
+                      "text-sm lg:text-base font-extrabold text-foreground tabular-nums leading-tight truncate w-full",
+                      it.isMoney && "text-xs lg:text-sm"
+                    )}
+                    dir={it.isMoney ? "ltr" : undefined}
+                  >
+                    {it.isMoney
+                      ? formatSAR(Number(it.value) || 0, {
+                          withSymbol: false,
+                        })
+                      : new Intl.NumberFormat(numberLocale).format(
+                          Number(it.value) || 0
+                        )}
+                    {it.isMoney && (
+                      <span className="inline text-[10px] font-normal text-muted-foreground ms-0.5">
+                        {t("common.sar")}
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
         );

@@ -105,11 +105,28 @@ export function timeAgo(iso?: string): string {
 
 /** Normalize a Saudi phone number to +9665XXXXXXXX. */
 export function normalizeSaudiPhone(input: string): string {
-  const digits = input.replace(/[^\d]/g, "");
+  const digits = normalizeDigits(input).replace(/[^\d]/g, "");
   if (digits.startsWith("966")) return `+${digits}`;
   if (digits.startsWith("0")) return `+966${digits.slice(1)}`;
   if (digits.startsWith("5") && digits.length === 9) return `+966${digits}`;
   return input;
+}
+
+/**
+ * Convert Arabic-Indic (٠-٩) and Eastern-Arabic (۰-۹) digits to Latin 0-9.
+ * Saudi users frequently type OTP codes, phone numbers, and passwords with
+ * the Arabic keyboard active; the backend's Zod `.regex(/^\d{6}$/)` rejects
+ * those as non-digits, so every numeric input must pass through this first.
+ */
+export function normalizeDigits(input: string): string {
+  if (!input) return "";
+  const map: Record<string, string> = {
+    "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+    "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+    "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+    "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+  };
+  return input.replace(/[٠-٩۰-۹]/g, (ch) => map[ch] ?? ch);
 }
 
 /** Validate Saudi phone: 05XXXXXXXX or +9665XXXXXXXX. */

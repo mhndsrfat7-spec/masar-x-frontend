@@ -17,7 +17,7 @@ interface BrandPanelProps {
 }
 
 /**
- * The deep teal-green brand panel used on the side of auth pages.
+ * The MW warm-dark brand panel used on the side of auth pages.
  *
  * Visually composed of:
  *  - Logo at top
@@ -53,12 +53,12 @@ export function BrandPanel({ variant = "login", className }: BrandPanelProps) {
       {/* Soft radial glow accents */}
       <div
         className="absolute top-1/4 -left-20 h-72 w-72 rounded-full opacity-30 blur-3xl pointer-events-none"
-        style={{ background: "radial-gradient(circle, rgba(16,185,129,.72) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, rgba(255,135,72,.72) 0%, transparent 70%)" }}
         aria-hidden
       />
       <div
         className="absolute bottom-1/4 -right-20 h-72 w-72 rounded-full opacity-20 blur-3xl pointer-events-none"
-        style={{ background: "radial-gradient(circle, rgba(163,217,165,.58) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, rgba(255,194,141,.58) 0%, transparent 70%)" }}
         aria-hidden
       />
 
@@ -136,27 +136,27 @@ function IllustrationCluster({
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="relative h-72 w-72">
             {/* Center globe */}
-            <div className="absolute inset-8 rounded-full bg-emerald-300/[0.08] border border-emerald-100/20 shadow-[0_0_70px_rgba(16,185,129,0.12)] flex items-center justify-center">
+            <div className="absolute inset-8 rounded-full bg-[#FF8748]/[0.08] border border-[#FFA26B]/20 shadow-[0_0_70px_rgba(255,135,72,0.16)] flex items-center justify-center">
               <Globe2 className="h-28 w-28 text-white/70 animate-pulse-soft" />
             </div>
             {/* Orbiting transport icons */}
-            <div className="absolute -top-2 left-1/2 -translate-x-1/2 p-3 rounded-2xl bg-emerald-300/10 backdrop-blur-sm border border-emerald-100/20 shadow-lg shadow-emerald-950/10 animate-float">
+            <div className="absolute -top-2 left-1/2 -translate-x-1/2 p-3 rounded-2xl bg-[#FF8748]/10 backdrop-blur-sm border border-[#FFA26B]/20 shadow-lg shadow-black/20 animate-float">
               <Truck className="h-7 w-7 text-white" />
             </div>
             <div
-              className="absolute top-1/2 -right-2 -translate-y-1/2 p-3 rounded-2xl bg-emerald-300/10 backdrop-blur-sm border border-emerald-100/20 shadow-lg shadow-emerald-950/10 animate-float"
+              className="absolute top-1/2 -right-2 -translate-y-1/2 p-3 rounded-2xl bg-[#FF8748]/10 backdrop-blur-sm border border-[#FFA26B]/20 shadow-lg shadow-black/20 animate-float"
               style={{ animationDelay: "0.5s" }}
             >
               <MapPin className="h-7 w-7 text-white" />
             </div>
             <div
-              className="absolute -bottom-2 left-1/2 -translate-x-1/2 p-3 rounded-2xl bg-emerald-300/10 backdrop-blur-sm border border-emerald-100/20 shadow-lg shadow-emerald-950/10 animate-float"
+              className="absolute -bottom-2 left-1/2 -translate-x-1/2 p-3 rounded-2xl bg-[#FF8748]/10 backdrop-blur-sm border border-[#FFA26B]/20 shadow-lg shadow-black/20 animate-float"
               style={{ animationDelay: "1s" }}
             >
               <Globe2 className="h-7 w-7 text-white" />
             </div>
             <div
-              className="absolute top-1/2 -left-2 -translate-y-1/2 p-3 rounded-2xl bg-emerald-300/10 backdrop-blur-sm border border-emerald-100/20 shadow-lg shadow-emerald-950/10 animate-float"
+              className="absolute top-1/2 -left-2 -translate-y-1/2 p-3 rounded-2xl bg-[#FF8748]/10 backdrop-blur-sm border border-[#FFA26B]/20 shadow-lg shadow-black/20 animate-float"
               style={{ animationDelay: "1.5s" }}
             >
               <ShieldCheck className="h-7 w-7 text-white" />
@@ -175,7 +175,7 @@ function IllustrationCluster({
         className="absolute inset-0 opacity-40 blur-3xl pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse at center, rgba(16, 185, 129, 0.4) 0%, transparent 60%)",
+            "radial-gradient(ellipse at center, rgba(255, 135, 72, 0.35) 0%, transparent 60%)",
         }}
         aria-hidden
       />
@@ -190,7 +190,7 @@ function IllustrationCluster({
         {/* Glow route line */}
         <path
           d="M70 80 Q200 60 320 140 T460 220"
-          stroke="rgba(16, 185, 129, 0.22)"
+          stroke="rgba(255, 135, 72, 0.22)"
           strokeWidth="8"
           strokeLinecap="round"
           fill="none"
@@ -198,7 +198,7 @@ function IllustrationCluster({
         {/* Dashed route line */}
         <path
           d="M70 80 Q200 60 320 140 T460 220"
-          stroke="#6EE7B7"
+          stroke="#FFA26B"
           strokeWidth="2.5"
           strokeDasharray="6 8"
           strokeLinecap="round"
@@ -250,16 +250,16 @@ function Box3D() {
     >
       <defs>
         <linearGradient id="box-top" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#A3D9A5" />
-          <stop offset="100%" stopColor="#6FCB91" />
+          <stop offset="0%" stopColor="#EFC9A4" />
+          <stop offset="100%" stopColor="#DFAE82" />
         </linearGradient>
         <linearGradient id="box-front" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4FAE7A" />
-          <stop offset="100%" stopColor="#1F7A4E" />
+          <stop offset="0%" stopColor="#D4A574" />
+          <stop offset="100%" stopColor="#B07E4E" />
         </linearGradient>
         <linearGradient id="box-side" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#27845C" />
-          <stop offset="100%" stopColor="#0D3B3E" />
+          <stop offset="0%" stopColor="#B98A5C" />
+          <stop offset="100%" stopColor="#8A5A32" />
         </linearGradient>
       </defs>
       {/* Top face (isometric) */}
@@ -269,8 +269,8 @@ function Box3D() {
       {/* Side face */}
       <path d="M70 50 L110 35 L110 95 L70 110 Z" fill="url(#box-side)" />
       {/* Brand tape on top */}
-      <path d="M30 35 L70 50 L70 55 L30 40 Z" fill="#0D3B3E" opacity="0.95" />
-      <path d="M70 50 L110 35 L110 40 L70 55 Z" fill="#082A2C" opacity="0.95" />
+      <path d="M30 35 L70 50 L70 55 L30 40 Z" fill="#29160E" opacity="0.95" />
+      <path d="M70 50 L110 35 L110 40 L70 55 Z" fill="#1C100A" opacity="0.95" />
       {/* M logo on tape */}
       <text
         x="50"
@@ -278,7 +278,7 @@ function Box3D() {
         textAnchor="middle"
         fontSize="7"
         fontWeight="900"
-        fill="#A3D9A5"
+        fill="#FF8748"
         fontFamily="sans-serif"
       >
         M
@@ -289,13 +289,13 @@ function Box3D() {
         textAnchor="middle"
         fontSize="7"
         fontWeight="900"
-        fill="#A3D9A5"
+        fill="#FF8748"
         fontFamily="sans-serif"
       >
         X
       </text>
       {/* Barcode on front */}
-      <g fill="#0D3B3E" opacity="0.48">
+      <g fill="#29160E" opacity="0.48">
         <rect x="36" y="70" width="1.5" height="20" />
         <rect x="39" y="70" width="0.8" height="20" />
         <rect x="41.5" y="70" width="2" height="20" />
@@ -315,7 +315,7 @@ function Box3D() {
         textAnchor="middle"
         fontSize="6"
         fontWeight="800"
-        fill="#0D3B3E"
+        fill="#29160E"
         fontFamily="sans-serif"
       >
         MASAR X
@@ -338,20 +338,20 @@ function Van3D() {
     >
       <defs>
         <linearGradient id="van-body" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1F7A4E" />
-          <stop offset="100%" stopColor="#0D3B3E" />
+          <stop offset="0%" stopColor="#DC622F" />
+          <stop offset="100%" stopColor="#8A3512" />
         </linearGradient>
         <linearGradient id="van-cab" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#1F7A4E" />
+          <stop offset="0%" stopColor="#FF8748" />
+          <stop offset="100%" stopColor="#DC622F" />
         </linearGradient>
       </defs>
       {/* Shadow */}
       <ellipse cx="120" cy="100" rx="100" ry="6" fill="rgba(0,0,0,0.2)" />
       {/* Cargo body */}
       <rect x="20" y="30" width="150" height="55" rx="6" fill="url(#van-body)" />
-      {/* Side stripe (emerald) */}
-      <rect x="20" y="62" width="150" height="6" fill="#10B981" opacity="0.6" />
+      {/* Side stripe (MW orange) */}
+      <rect x="20" y="62" width="150" height="6" fill="#FFA26B" opacity="0.6" />
       {/* Cargo door division */}
       <line x1="80" y1="30" x2="80" y2="85" stroke="rgba(0,0,0,0.2)" strokeWidth="1" />
       {/* Cab */}
@@ -368,7 +368,7 @@ function Van3D() {
         textAnchor="middle"
         fontSize="14"
         fontWeight="900"
-        fill="#0D3B3E"
+        fill="#29160E"
         fontFamily="sans-serif"
       >
         M
@@ -408,10 +408,10 @@ function PinMarker({ small = false }: { small?: boolean }) {
       <g filter="url(#pin-shadow)">
         <path
           d="M20 4 C12 4 6 10 6 18 C6 26 20 36 20 36 C20 36 34 26 34 18 C34 10 28 4 20 4 Z"
-          fill="#0D3B3E"
+          fill="#29160E"
         />
-        <circle cx="20" cy="18" r="6" fill="#A3D9A5" />
-        <circle cx="20" cy="18" r="2.5" fill="#0D3B3E" />
+        <circle cx="20" cy="18" r="6" fill="#FF8748" />
+        <circle cx="20" cy="18" r="2.5" fill="#29160E" />
       </g>
     </svg>
   );

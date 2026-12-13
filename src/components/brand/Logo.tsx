@@ -12,8 +12,9 @@ interface LogoProps {
 }
 
 /**
- * Masar X brand lockup — logo mark + Arabic + Latin name.
- * Variant "light" is for dark backgrounds (e.g. BrandPanel).
+ * Masar X brand lockup — the official MW symbol + Arabic + Latin name.
+ * Variant "light" is for dark surfaces (e.g. BrandPanel) and renders the
+ * white MW symbol on a glass tile.
  */
 export function Logo({
   size = 44,
@@ -26,7 +27,7 @@ export function Logo({
 
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark size={size} />
+      <LogoMark size={size} variant={variant} />
       {withText && (
         <div className="flex flex-col leading-none">
           <span
@@ -52,24 +53,38 @@ export function Logo({
   );
 }
 
+/** Official MW symbol paths (viewBox 0 0 92 60) — identical to
+ *  public/mw-symbol.svg. Scaled into a 96×96 canvas using the same
+ *  geometry as the official app icon (translate(9 24) scale(.85)). */
+const MW_PATHS = [
+  "M4 6Q4 2 10 2H24Q31 2 36 8L52 25 41 37 24 17Q21 14 17 14H9Q4 14 4 10Z",
+  "M4 28Q4 24 9 24H23L34 30 25 36H9Q4 36 4 32Z",
+  "M4 48Q4 44 10 44H25Q29 44 33 39L64 5Q68 1 75 2H83Q88 2 88 8V50Q88 56 82 56H76Q72 56 72 50V18L43 50Q38 56 29 56H10Q4 56 4 51Z",
+];
+
 /**
- * The M logo mark — a square tile with the letter M drawn as a route/path,
- * matching the brand reference (deep green gradient + mint accent).
+ * The official Masar X mark — the MW symbol (#FF8748) inside an elegant
+ * dark rounded tile, matching the Fusion-V3 aesthetic (dark panels, orange
+ * accents). Variant "light" renders the white MW symbol on a subtle glass
+ * tile for dark brand surfaces.
  */
 export function LogoMark({
   size = 44,
+  variant = "dark",
   className,
 }: {
   size?: number;
+  variant?: "light" | "dark";
   className?: string;
 }) {
   const { t } = useTranslation();
+  const light = variant === "light";
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 48 48"
+      viewBox="0 0 96 96"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0", className)}
@@ -77,47 +92,45 @@ export function LogoMark({
       role="img"
     >
       <defs>
-        <linearGradient id="masar-mark-grad" x1="0" y1="0" x2="48" y2="48">
-          <stop offset="0%" stopColor="#0D3B3E" />
-          <stop offset="100%" stopColor="#082A2C" />
-        </linearGradient>
-        <linearGradient id="masar-mint-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#A3D9A5" />
-          <stop offset="100%" stopColor="#10B981" />
+        <linearGradient
+          id={light ? "mw-tile-light" : "mw-tile-dark"}
+          x1="0"
+          y1="0"
+          x2="1"
+          y2="1"
+        >
+          {light ? (
+            <>
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#2B2622" />
+              <stop offset="100%" stopColor="#16120F" />
+            </>
+          )}
         </linearGradient>
       </defs>
-      {/* Rounded tile background */}
-      <rect width="48" height="48" rx="12" fill="url(#masar-mark-grad)" />
-      {/* Decorative dotted map pattern */}
-      <g opacity="0.15" fill="white">
-        <circle cx="8" cy="8" r="0.8" />
-        <circle cx="14" cy="8" r="0.8" />
-        <circle cx="20" cy="8" r="0.8" />
-        <circle cx="38" cy="40" r="0.8" />
-        <circle cx="40" cy="38" r="0.8" />
-        <circle cx="42" cy="36" r="0.8" />
+      {/* Rounded brand tile */}
+      <rect
+        width="96"
+        height="96"
+        rx="26"
+        fill={`url(#${light ? "mw-tile-light" : "mw-tile-dark"})`}
+        stroke={light ? "#FFFFFF" : "#FF8748"}
+        strokeOpacity={light ? 0.18 : 0.22}
+        strokeWidth="1.5"
+      />
+      {/* The official MW symbol — orange on dark, white on light */}
+      <g
+        transform="translate(9 24) scale(.85)"
+        fill={light ? "#FFFFFF" : "#FF8748"}
+      >
+        {MW_PATHS.map((d) => (
+          <path key={d.slice(0, 24)} d={d} />
+        ))}
       </g>
-      {/* The M drawn as a route path (left side, white) */}
-      <path
-        d="M12 33V16L18 24L24 16V33"
-        stroke="#FFFFFF"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      {/* Route X mark (right side, mint gradient) */}
-      <path
-        d="M28 33V18L36 33V15"
-        stroke="url(#masar-mint-grad)"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      {/* Small location pin dot at the end of the route */}
-      <circle cx="36" cy="15" r="2" fill="#A3D9A5" />
-      <circle cx="36" cy="15" r="3.5" fill="#A3D9A5" opacity="0.25" />
     </svg>
   );
 }

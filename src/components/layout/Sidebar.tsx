@@ -7,7 +7,6 @@ import {
   Wallet,
   User,
   Search,
-  Bell,
   Menu,
   LogOut,
   MapPin,
@@ -25,6 +24,8 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { NotificationsDropdown } from "@/components/common/NotificationsDropdown";
 import { cn } from "@/lib/utils";
 import { useRouterStore, type RouteName } from "@/store/routerStore";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,7 +40,6 @@ import {
   SheetHeader,
 } from "@/components/ui/sheet";
 import { initials } from "@/lib/format";
-import { useNotifications } from "@/hooks/useData";
 import { isDemoMode } from "@/lib/api/services";
 import { useTranslation } from "@/i18n";
 import { useState, useRef, useEffect } from "react";
@@ -67,6 +67,7 @@ export interface DesktopNavGroup {
 export interface TopbarProps {
   title: string;
   onToggleSidebar?: () => void;
+  showMobileTitle?: boolean;
 }
 
 /**
@@ -80,18 +81,16 @@ export interface TopbarProps {
  * Mobile (<lg):
  *   Hamburger Sheet | Page Title | Language Switcher | Notifications | Avatar | Logout
  */
-export function Topbar({ title }: TopbarProps) {
+export function Topbar({ title, showMobileTitle = true }: TopbarProps) {
   const route = useRouterStore((s) => s.route);
   const navigate = useRouterStore((s) => s.navigate);
-  const { user, token, logout } = useAuth();
-  const { list: notifs } = useNotifications(token);
+  const { user } = useAuth();
   const { t, dir, isRTL } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const unread = notifs.filter((n) => !(n.read ?? n.isRead)).length;
   const role = String(user?.role ?? "").toUpperCase();
   const canManageIntegrations =
     isDemoMode() || role === "ADMIN" || role === "SUPER_ADMIN";
@@ -317,9 +316,11 @@ export function Topbar({ title }: TopbarProps) {
         </div>
 
         {/* MOBILE PAGE TITLE (only visible below lg) */}
-        <h1 className="lg:hidden flex-1 min-w-0 text-[13px] sm:text-base font-bold text-foreground truncate px-1 sm:px-2 text-start">
-          {title}
-        </h1>
+        {showMobileTitle && (
+          <h1 className="lg:hidden flex-1 min-w-0 text-[13px] sm:text-base font-bold text-foreground truncate px-1 sm:px-2 text-start">
+            {title}
+          </h1>
+        )}
 
         {/* CENTER ZONE (Laptop/Desktop lg+ only): Flex-1 centered navigation that never overflows into side zones */}
         <nav
@@ -377,7 +378,7 @@ export function Topbar({ title }: TopbarProps) {
                     )
                   }
                   aria-expanded={isOpen}
-                  aria-haspopup="menu"
+                  aria-haspopup="true"
                   className={cn(
                     "inline-flex h-9 shrink-0 items-center gap-1 xl:gap-1.5 rounded-lg px-2 xl:px-2.5 text-xs xl:text-[13px] font-medium whitespace-nowrap select-none transition-colors",
                     activeSubItem || isOpen
@@ -415,10 +416,7 @@ export function Topbar({ title }: TopbarProps) {
                           : "left-0"
                     )}
                   >
-                    <div
-                      role="menu"
-                      className="w-72 rounded-2xl border border-border bg-white dark:bg-slate-900 p-2 shadow-2xl ring-1 ring-black/10"
-                    >
+                    <div className="w-72 rounded-2xl border border-border bg-white dark:bg-slate-900 p-2 shadow-2xl ring-1 ring-black/10">
                       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground border-b border-border/60 mb-1.5">
                         <span className="truncate">{group.menuTitle}</span>
                         {activeSubItem && (
@@ -435,7 +433,6 @@ export function Topbar({ title }: TopbarProps) {
                             <button
                               key={sub.route}
                               type="button"
-                              role="menuitem"
                               onClick={() => {
                                 closeAllMenus();
                                 navigate(sub.route);
@@ -540,23 +537,11 @@ export function Topbar({ title }: TopbarProps) {
           {/* Language Switcher — visible on BOTH Mobile (<lg) and Laptop/Desktop (lg+) */}
           <LanguageSwitcher variant="topbar" className="h-8 gap-1 px-1.5 text-[10px] sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs" />
 
-          {/* Notifications */}
-          <button
-            type="button"
-            onClick={() => {
-              closeAllMenus();
-              navigate("notifications");
-            }}
-            className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            aria-label={t("nav.notifications")}
-          >
-            <Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-            {unread > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-white">
-                {unread > 9 ? "9+" : unread}
-              </span>
-            )}
-          </button>
+          {/* Theme toggle — Light / Dark / System (next-themes) */}
+          <ThemeToggle />
+
+          {/* Notifications — dropdown with unread badge + Web Push enable */}
+          <NotificationsDropdown />
 
           {/* Avatar */}
           <button
@@ -566,7 +551,7 @@ export function Topbar({ title }: TopbarProps) {
               navigate("profile");
             }}
             title={user?.name ?? t("nav.myAccount")}
-            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card p-0.5 hover:bg-muted transition-colors"
+            className="hidden lg:flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card p-0.5 hover:bg-muted transition-colors"
             aria-label={t("nav.profile")}
           >
             <Avatar className="h-7 w-7 sm:h-8 sm:w-8 shrink-0">
@@ -576,16 +561,6 @@ export function Topbar({ title }: TopbarProps) {
             </Avatar>
           </button>
 
-          {/* Mobile logout */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden h-8 w-8 sm:h-9 sm:w-9 shrink-0 p-0 text-muted-foreground hover:text-destructive"
-            onClick={logout}
-            aria-label={t("nav.logout")}
-          >
-            <LogOut className="h-4 w-4 sm:h-5 sm:w-5 rtl-flip" />
-          </Button>
         </div>
       </div>
     </header>
@@ -608,10 +583,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   const allItems: NavItem[] = (
     [
-      { route: "dashboard", label: t("nav.home"), icon: <LayoutDashboard className="h-5 w-5" /> },
-      { route: "shipments", label: t("nav.shipments"), icon: <Package className="h-5 w-5" /> },
-      { route: "create-shipment", label: t("nav.newShipment"), icon: <Plus className="h-5 w-5" /> },
-      { route: "wallet", label: t("nav.wallet"), icon: <Wallet className="h-5 w-5" /> },
+      // Primary destinations are already in BottomNav; keep this drawer for
+      // secondary destinations so the open mobile screen has no duplicate routes.
       { route: "address-book", label: t("nav.items.addressBook"), icon: <MapPin className="h-5 w-5" /> },
       { route: "address-lookup", label: t("nav.items.shortAddressLookup"), icon: <ScanSearch className="h-5 w-5" /> },
       { route: "weight-disputes", label: t("nav.items.weightDisputes"), icon: <Scale className="h-5 w-5" /> },
@@ -620,7 +593,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       { route: "customers", label: t("nav.items.customers"), icon: <User className="h-5 w-5" /> },
       { route: "invoices", label: t("nav.items.invoices"), icon: <FileText className="h-5 w-5" /> },
       { route: "tracking", label: t("nav.items.trackShipment"), icon: <Truck className="h-5 w-5" /> },
-      { route: "profile", label: t("nav.profile"), icon: <User className="h-5 w-5" /> },
     ] as NavItem[]
   ).filter((item) => canManageIntegrations || item.route !== "integrations");
 
@@ -649,8 +621,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         </div>
 
-        {/* Dedicated mobile drawer language switcher */}
-        <LanguageSwitcher variant="sidebar" />
       </div>
 
       {/* Nav */}
@@ -673,6 +643,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   ? "bg-primary text-primary-foreground"
                   : "text-sidebar-foreground hover:bg-sidebar-accent"
               )}
+              aria-current={active ? "page" : undefined}
             >
               <span className={cn("shrink-0", active ? "" : "text-muted-foreground")}>
                 {item.icon}
@@ -715,42 +686,47 @@ export function BottomNav() {
     { route: "shipments", label: t("nav.myShipments"), icon: <Package className="h-5 w-5" /> },
     { route: "create-shipment", label: t("nav.shipmentShort"), icon: <Plus className="h-6 w-6" /> },
     { route: "wallet", label: t("nav.wallet"), icon: <Wallet className="h-5 w-5" /> },
-    { route: "profile", label: t("nav.myAccount"), icon: <User className="h-5 w-5" /> },
+    { route: "more", label: t("nav.more"), icon: <Menu className="h-5 w-5" /> },
   ];
 
   return (
     <nav
       dir={dir}
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border shadow-[0_-4px_6px_-1px_rgba(15,23,42,0.05)] safe-area-bottom"
+      className="masar-bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border safe-area-bottom"
     >
       <div className="grid grid-cols-5 h-16">
         {bottomNavItems.map((item, idx) => {
           const isCenter = idx === 2; // The "+" create button
+          // "more" stays active while the user is on the profile page too,
+          // since profile now lives behind the More screen on mobile.
           const active =
             route === item.route ||
-            (item.route === "shipments" && route === "shipment-details");
+            (item.route === "shipments" && route === "shipment-details") ||
+            (item.route === "more" && route === "profile");
           return (
             <button
               key={item.route}
               type="button"
               onClick={() => navigate(item.route)}
+              aria-label={isCenter ? item.label : undefined}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors relative",
+                "masar-bottom-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors relative",
                 isCenter
-                  ? "text-emerald-600"
+                  ? "text-[#251308]"
                   : active
-                    ? "text-emerald-600"
+                    ? "text-[#DC622F] dark:text-[#FF9B65]"
                     : "text-muted-foreground"
               )}
+              aria-current={active ? "page" : undefined}
             >
               {isCenter ? (
                 <div
-                  className="relative -mt-6 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-white ring-4 ring-card transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-95"
+                  className="masar-navplus relative -mt-7 flex h-14 w-14 items-center justify-center overflow-hidden rounded-[19px] text-white ring-[5px] ring-card transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-95"
                   style={{
                     background:
-                      "linear-gradient(135deg, #0D5B43 0%, #13865B 52%, #24A875 100%)",
+                      "linear-gradient(135deg, #FF9C63 0%, #F47B3E 52%, #E66E38 100%)",
                     boxShadow:
-                      "0 8px 20px -6px rgba(13, 107, 76, 0.58), inset 0 1px 0 rgba(255,255,255,0.28)",
+                      "0 8px 22px -6px rgba(241, 107, 50, 0.55), inset 0 1px 0 rgba(255,255,255,0.30)",
                   }}
                 >
                   <span
@@ -775,7 +751,7 @@ export function BottomNav() {
               )}
               {!isCenter && <span className="truncate max-w-full px-1">{item.label}</span>}
               {active && !isCenter && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-emerald-500 rounded-full" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-[#DC622F] dark:bg-[#FF9B65] rounded-full" />
               )}
             </button>
           );

@@ -15,6 +15,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { AccountTypeToggle } from "./AccountTypeToggle";
 import { PhoneInput } from "./PhoneInput";
 import { SecureFooter } from "./SecureFooter";
+import { LegalDocsDialog } from "@/components/common/LegalDocsDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,14 +25,18 @@ import { useAuth, toApiType, type UiAccountType } from "@/hooks/useAuth";
 import { useRouterStore } from "@/store/routerStore";
 import { useAuthStore } from "@/store/authStore";
 import { ApiClientError } from "@/lib/api/client";
-import { isValidSaudiPhone, isValidEmail, normalizeSaudiPhone } from "@/lib/format";
-import { authApi, storesApi, isDemoMode } from "@/lib/api/services";
+import {
+  isValidSaudiPhone,
+  isValidEmail,
+  normalizeSaudiPhone,
+  normalizeDigits,
+} from "@/lib/format";
+import { authApi, isDemoMode, normalizeUserProfile } from "@/lib/api/services";
 import {
   setProfileIncompleteFlag,
-  clearProfileRestriction,
 } from "@/lib/profileCompletion";
 import { useTranslation } from "@/i18n";
-import type { AuthSession, UserProfile } from "@/types/api";
+import type { AuthSession } from "@/types/api";
 
 type RegisterStep = "phone" | "otp" | "profile";
 
@@ -58,17 +63,22 @@ export function RegisterForm() {
   const [accountType, setAccountType] = useState<UiAccountType>("merchant");
   const [phone, setPhone] = useState("");
   const [agree, setAgree] = useState(false);
+  // Legal docs dialogs (terms / privacy) opened from the agreement checkbox.
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   // OTP
   const [code, setCode] = useState("");
   // Held session from OTP verification — committed only at profile completion.
   const [heldSession, setHeldSession] = useState<AuthSession | null>(null);
 
-  // Profile fields (step 3)
+  // Profile fields (step 3) — lightweight & unified for both customer and
+  // merchant. Store name + commercial register + national id are now collected
+  // later from inside the Profile page (per the new UX spec), NOT during the
+  // initial registration card, so the signup flow stays fast and the merchant
+  // can finish onboarding at their own pace.
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [storeName, setStoreName] = useState("");
-  const [commercialRegister, setCommercialRegister] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -80,13 +90,17 @@ export function RegisterForm() {
 
   // --- Per-step validation ---
   const phoneStepValid = isValidSaudiPhone(phone) && agree;
-  const otpStepValid = code.replace(/\s/g, "").length >= 4;
-  const profileStepValid =
-    fullName.trim().length >= 3 &&
-    (!email || isValidEmail(email)) &&
-    password.length >= 4 &&
-    password === confirmPassword &&
-    (accountType !== "merchant" || (storeName.trim().length >= 2 && commercialRegister.trim().length >= 4));
+  // The backend requires a 6-digit OTP ("OTP must be 6 digits"). The input
+  // field is already capped at 6 chars — only the validation gate was loose
+  // (>= 4), which let users submit a 4-digit code and hit a 400.
+  const otpStepValid = normalizeDigits(code).replace(/\s/g, "").length === 6;
+  // Backend (auth.dto.ts) requires ≥8 chars containing at least one letter and
+  // one digit. We surface three live checks so the user can fix each one
+  // before pressing save instead of guessing why the button "doesn't work".
+  const passHasLength = password.length >= 8;
+  const passHasLetter = /[A-Za-z]/.test(password);
+  const passHasDigit = /\d/.test(password);
+  const passwordStrong = passHasLength && passHasLetter && passHasDigit;
 
   // ===== Step 1: phone + terms → request OTP =====
   const handleSendCode = async (e: React.FormEvent) => {
@@ -117,7 +131,8 @@ export function RegisterForm() {
   // ===== Step 2: verify OTP → hold session, move to profile =====
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otpStepValid) {
+    const cleanCode = normalizeDigits(code).replace(/\s/g, "");
+    if (cleanCode.length !== 6) {
       setError(t("auth.errors.pleaseEnterOtp"));
       return;
     }
@@ -126,7 +141,7 @@ export function RegisterForm() {
     try {
       const session = await authApi.verifyOtp(
         fullPhone,
-        code.replace(/\s/g, ""),
+        cleanCode,
         toApiType(accountType)
       );
       if (!session.accessToken) throw new Error("missing_access_token");
@@ -144,68 +159,90 @@ export function RegisterForm() {
     }
   };
 
-  // ===== Step 3a: complete profile → commit session → dashboard (full access) =====
+  // ===== Step 3a: complete profile → commit session → dashboard (restricted) =====
+  //
+  // Per the new UX spec, the registration card collects only the essentials:
+  // avatar (optional), full name, email (optional), and a password. Store
+  // name, commercial register, national id, and address are completed later
+  // from the Profile page. So even after a successful save here the account
+  // is still flagged incomplete (restricted browsing) until the user fills
+  // those fields in their profile — the restriction modal will guide them.
   const handleCompleteProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profileStepValid) {
-      setError(t("auth.errors.completeAllFieldsCorrectly"));
-      return;
-    }
     const accessToken = heldSession?.accessToken;
     if (!accessToken) {
       setError(t("auth.errors.sessionExpiredReverify"));
       setStep("phone");
       return;
     }
+    // Specific Arabic messages for each missing condition (no silent disable).
+    if (fullName.trim().length < 2) {
+      setError(t("auth.errors.nameMin2"));
+      return;
+    }
+    if (email && !isValidEmail(email)) {
+      setError(t("auth.errors.invalidEmail"));
+      return;
+    }
+    if (!passHasLength) {
+      setError(t("auth.errors.passwordNeed8"));
+      return;
+    }
+    if (!passHasLetter) {
+      setError(t("auth.errors.passwordNeedLetter"));
+      return;
+    }
+    if (!passHasDigit) {
+      setError(t("auth.errors.passwordNeedDigit"));
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError(t("auth.errors.passwordMismatch"));
+      return;
+    }
+
     setBusy(true);
     setError(null);
     try {
-      const normalized = heldSession as AuthSession & Partial<UserProfile>;
-      const verifiedUser: UserProfile = {
-        ...(normalized.user ?? {}),
-        id: normalized.user?.id ?? normalized.id,
-        name: fullName.trim(),
-        fullName: fullName.trim(),
-        phone: fullPhone,
-        email: email.trim() || normalized.user?.email || normalized.email,
-        accountType: toApiType(accountType),
-      };
-
-      // 1. Persist profile fields (name, email).
+      // 1. Persist name + email on the user record. authApi.updateMe returns
+      //    a normalized, merged UserProfile (with store), so we can store it
+      //    directly without losing any nested fields.
+      let savedUser;
       let profileSaveFailed = false;
       try {
-        const savedProfile = await authApi.updateMe(accessToken, {
+        savedUser = await authApi.updateMe(accessToken, {
           name: fullName.trim(),
           fullName: fullName.trim(),
           email: email.trim() || undefined,
         });
-        setAuthUser({ ...verifiedUser, ...savedProfile });
       } catch {
         profileSaveFailed = true;
       }
 
-      // 2. Persist merchant store fields (merchant only).
-      let storeSaveFailed = false;
-      if (accountType === "merchant") {
+      // 2. Persist the password the user just chose.
+      // The backend's OTP-verified registration flow does NOT save a password
+      // automatically — without this call the user can never log in again
+      // after logging out. We send only { newPassword } because the DTO marks
+      // currentPassword as `.min(1).optional()`; for a freshly OTP-verified
+      // account there is no current password to supply.
+      let passwordSaveFailed = false;
+      try {
+        await authApi.changePassword(accessToken, { newPassword: password });
         try {
-          const savedStore = await storesApi.update(accessToken, {
-            name: storeName.trim(),
-            storeName: storeName.trim(),
-            commercialRegister: commercialRegister.trim(),
-            crNumber: commercialRegister.trim(),
-          });
-          const currentUser = useAuthStore.getState().user ?? verifiedUser;
-          setAuthUser({
-            ...currentUser,
-            store: { ...(currentUser.store ?? {}), ...savedStore },
-          });
+          window.localStorage.setItem("masarx-has-password", "1");
         } catch {
-          storeSaveFailed = true;
+          // ignore storage errors
         }
+      } catch {
+        passwordSaveFailed = true;
       }
 
-      // 3. Commit the authenticated session — this triggers the dashboard redirect.
-      setAuthUser(useAuthStore.getState().user ?? verifiedUser);
+      // 3. Commit the authenticated session. Normalize the held session so
+      //    the store holds a flat profile (store + nationalId + city merged)
+      //    rather than the raw nested OTP envelope.
+      const baseUser = normalizeUserProfile(heldSession);
+      const finalUser = { ...baseUser, ...(savedUser ?? {}), name: fullName.trim(), fullName: fullName.trim(), email: email.trim() || baseUser.email, phone: fullPhone, accountType: toApiType(accountType) };
+      setAuthUser(finalUser);
       setAuthSession({
         accessToken,
         refreshToken: heldSession.refreshToken,
@@ -213,14 +250,21 @@ export function RegisterForm() {
         accountType: toApiType(accountType),
         phone: fullPhone,
       });
-      // Profile is complete → clear any prior restriction flag.
-      clearProfileRestriction();
+
+      // 4. IMPORTANT: keep the restriction flag ON. The user has not yet
+      //    provided national id + city + address (+ store/cr for merchants),
+      //    so creating shipments must stay blocked until they finish those
+      //    fields in the Profile page.
+      setProfileIncompleteFlag(true);
+
       toast.success(t("auth.errors.accountCreatedSuccess"));
-      if (profileSaveFailed) {
-        toast.warning(t("auth.errors.profileSaveWarning"));
-      }
-      if (storeSaveFailed) {
-        toast.warning(t("auth.errors.storeSaveWarning"));
+      if (profileSaveFailed) toast.warning(t("auth.errors.profileSaveWarning"));
+      if (passwordSaveFailed) {
+        // Critical: the account works now but the user won't be able to log
+        // back in after logout. Surface it loudly, not as a generic warning.
+        toast.error(t("auth.errors.passwordSaveFailed"));
+      } else {
+        toast.info(t("auth.errors.completeProfileReminder"));
       }
       navigate("dashboard");
     } catch (e2) {
@@ -240,16 +284,19 @@ export function RegisterForm() {
       setStep("phone");
       return;
     }
-    const normalized = heldSession as AuthSession & Partial<UserProfile>;
-    const minimalUser: UserProfile = {
-      ...(normalized.user ?? {}),
-      id: normalized.user?.id ?? normalized.id,
+    // Restricted browsing: the user has no password and no profile data yet.
+    setProfileIncompleteFlag(true);
+    try {
+      window.localStorage.removeItem("masarx-has-password");
+    } catch {
+      // ignore storage errors
+    }
+    const minimalUser = normalizeUserProfile(heldSession);
+    setAuthUser({
+      ...minimalUser,
       phone: fullPhone,
       accountType: toApiType(accountType),
-    };
-    // Mark the account as incomplete → restricted browsing mode.
-    setProfileIncompleteFlag(true);
-    setAuthUser(minimalUser);
+    });
     setAuthSession({
       accessToken,
       refreshToken: heldSession.refreshToken,
@@ -300,13 +347,31 @@ export function RegisterForm() {
             />
             <span>
               {t("auth.iAgreeTo")}{" "}
-              <a href="#" className="text-primary hover:underline">
+              <button
+                type="button"
+                className="text-primary hover:underline"
+                onClick={(e) => {
+                  // Prevent the surrounding <label htmlFor="agree"> from
+                  // toggling the checkbox when the link is clicked.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setTermsOpen(true);
+                }}
+              >
                 {t("auth.termsOfUse")}
-              </a>{" "}
+              </button>{" "}
               {t("auth.and")}{" "}
-              <a href="#" className="text-primary hover:underline">
+              <button
+                type="button"
+                className="text-primary hover:underline"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setPrivacyOpen(true);
+                }}
+              >
                 {t("auth.privacyPolicy")}
-              </a>{" "}
+              </button>{" "}
               {t("auth.termsPlatformSuffix")}
             </span>
           </label>
@@ -370,9 +435,9 @@ export function RegisterForm() {
               autoComplete="one-time-code"
               value={code}
               onChange={(e) =>
-                setCode(e.target.value.replace(/[^\d]/g, "").slice(0, 6))
+                setCode(normalizeDigits(e.target.value).replace(/[^\d]/g, "").slice(0, 6))
               }
-              placeholder="••••"
+              placeholder="••••••"
               className="text-center text-xl tracking-[0.5em] font-semibold h-12"
               autoFocus
             />
@@ -406,32 +471,6 @@ export function RegisterForm() {
         <form onSubmit={handleCompleteProfile} className="space-y-4">
           <AvatarUpload accountType={accountType} />
 
-          {accountType === "merchant" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border bg-muted/20 p-3">
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="register-store-name">{t("auth.storeNameLabel")}</Label>
-                <Input
-                  id="register-store-name"
-                  value={storeName}
-                  onChange={(e) => setStoreName(e.target.value)}
-                  placeholder={t("auth.storeNamePlaceholder")}
-                  required
-                />
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="register-cr">{t("auth.crNumberLabel")}</Label>
-                <Input
-                  id="register-cr"
-                  value={commercialRegister}
-                  onChange={(e) => setCommercialRegister(e.target.value)}
-                  placeholder={t("auth.crNumberPlaceholder")}
-                  dir="ltr"
-                  required
-                />
-              </div>
-            </div>
-          )}
-
           <div className="space-y-2">
             <Label htmlFor="name">{t("auth.fullNameLabel")}</Label>
             <Input
@@ -440,7 +479,6 @@ export function RegisterForm() {
               onChange={(e) => setFullName(e.target.value)}
               placeholder={t("auth.fullNamePlaceholder")}
               autoComplete="name"
-              required
             />
           </div>
 
@@ -465,11 +503,10 @@ export function RegisterForm() {
                 type={showPass ? "text" : "password"}
                 dir="ltr"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => setPassword(normalizeDigits(e.target.value))}
                 placeholder="••••••••"
                 autoComplete="new-password"
                 className="pr-10"
-                required
               />
               <button
                 type="button"
@@ -485,6 +522,14 @@ export function RegisterForm() {
                 )}
               </button>
             </div>
+            {/* Live password-strength checklist — 3 dots turn green as each
+                backend rule (≥8 chars, ≥1 letter, ≥1 digit) is satisfied, so
+                the user knows exactly what's missing before pressing save. */}
+            <PasswordStrengthMeter
+              hasLength={passHasLength}
+              hasLetter={passHasLetter}
+              hasDigit={passHasDigit}
+            />
           </div>
 
           <div className="space-y-2">
@@ -494,10 +539,9 @@ export function RegisterForm() {
               type="password"
               dir="ltr"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => setConfirmPassword(normalizeDigits(e.target.value))}
               placeholder={t("auth.confirmPasswordPlaceholder")}
               autoComplete="new-password"
-              required
             />
             {confirmPassword && password !== confirmPassword && (
               <p className="text-xs text-destructive">{t("auth.passwordMismatch")}</p>
@@ -505,7 +549,7 @@ export function RegisterForm() {
           </div>
 
           {!isDemoMode() && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               {t("auth.realRegisterBackendNotice")}
             </div>
           )}
@@ -520,7 +564,7 @@ export function RegisterForm() {
             type="submit"
             size="lg"
             className="w-full gap-2 text-base font-semibold h-12"
-            disabled={busy || !profileStepValid}
+            disabled={busy}
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -565,6 +609,9 @@ export function RegisterForm() {
       <div className="mt-8 pt-6 border-t border-border">
         <SecureFooter />
       </div>
+
+      <LegalDocsDialog open={termsOpen} onOpenChange={setTermsOpen} doc="terms" />
+      <LegalDocsDialog open={privacyOpen} onOpenChange={setPrivacyOpen} doc="privacy" />
     </div>
   );
 }
@@ -654,7 +701,7 @@ function AvatarUpload({ accountType }: { accountType: "merchant" | "customer" })
       } catch {
         // ignore storage errors
       }
-      toast.success(t("auth.errors.imageSavedToast", { label }));
+      toast.success(t("auth.errors.imageSavedLocalToast"));
     };
     reader.readAsDataURL(file);
   };
@@ -690,6 +737,54 @@ function AvatarUpload({ accountType }: { accountType: "merchant" | "customer" })
           {t("auth.avatarHelpText")}
         </p>
       </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * PasswordStrengthMeter — 3 interactive dots that turn green as each backend
+ * rule (≥8 chars, ≥1 letter, ≥1 digit) is satisfied. Replaces the old static
+ * hint so the user gets immediate, specific feedback while typing.
+ * ==========================================================================*/
+function PasswordStrengthMeter({
+  hasLength,
+  hasLetter,
+  hasDigit,
+}: {
+  hasLength: boolean;
+  hasLetter: boolean;
+  hasDigit: boolean;
+}) {
+  const { t } = useTranslation();
+  const checks = [
+    { ok: hasLength, label: t("auth.passRuleLength") },
+    { ok: hasLetter, label: t("auth.passRuleLetter") },
+    { ok: hasDigit, label: t("auth.passRuleDigit") },
+  ];
+  return (
+    <div className="flex flex-col gap-1.5 pt-1">
+      {checks.map((c, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <span
+            className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${
+              c.ok
+                ? "bg-emerald-500 text-white"
+                : "bg-muted text-muted-foreground"
+            }`}
+            aria-hidden={false}
+            aria-label={c.label}
+          >
+            {c.ok ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : "•"}
+          </span>
+          <span
+            className={`text-[11px] ${
+              c.ok ? "text-emerald-600 font-medium" : "text-muted-foreground"
+            }`}
+          >
+            {c.label}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

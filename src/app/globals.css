@@ -3,11 +3,57 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ===== NOOR — الخط الرسمي لمسار إكس (Masar X) =====
+   Self-hosted weights 300–800 from /public/fonts (font-display: swap
+   keeps text visible while the Arabic faces load). */
+@font-face {
+  font-family: "NOOR";
+  src: url("/fonts/noor-300.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NOOR";
+  src: url("/fonts/noor-400.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NOOR";
+  src: url("/fonts/noor-500.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NOOR";
+  src: url("/fonts/noor-600.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NOOR";
+  src: url("/fonts/noor-700.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NOOR";
+  src: url("/fonts/noor-800.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-cairo);
-  --font-display: var(--font-cairo);
+  --font-sans: var(--font-noor);
+  --font-display: var(--font-noor);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -56,128 +102,133 @@
 }
 
 :root {
-  --radius: 0.875rem;
+  /* Fusion-V3 base radius (20px) — mobile-first, soft surfaces */
+  --radius: 1.25rem;
+  --font-noor: "NOOR", "Noto Kufi Arabic", "Noto Sans Arabic", Tahoma, Arial,
+    sans-serif;
+  --font-geist-mono: "Geist Mono", "Cascadia Code", Consolas, monospace;
 
-  /* ===== Masar X Brand Palette — v4 (Reference-Accurate) =====
-     Deep teal-green primary + cool grey background + emerald accent.
-     Values derived directly from the brand reference mockups. */
+  /* ===== Masar X — هوية MW البرتقالية (Fusion-V3) =====
+     Light theme: MW orange #DC622F on warm paper neutrals (#F5F4F2 / #E2DED8).
+     Dark theme (below) uses the brighter MW orange #FF8748 on #101113. */
 
-  /* Brand greens — deep teal/forest */
-  --brand: #0D3B3E;            /* primary deep teal-green — logo, buttons, headings */
-  --brand-deep: #082A2C;       /* darker gradient end — hero backgrounds */
-  --brand-soft: #1F7A4E;       /* secondary green — links, hover, accents */
-  --brand-mint: #A3D9A5;       /* soft sage — map lines, glows */
-  --brand-emerald: #10B981;    /* emerald accent — success, FAB, active indicators */
+  /* MW brand oranges */
+  --brand: #DC622F;            /* primary orange — logo accents, buttons, links */
+  --brand-deep: #B94A20;       /* darker gradient end — hero backgrounds */
+  --brand-soft: #E8733D;       /* lighter orange — hover, secondary accents */
+  --brand-mint: #F4C9AC;       /* soft warm tint — map lines, glows */
+  --brand-emerald: #E8733D;    /* legacy alias — now the soft MW orange */
 
-  /* Cool neutral backgrounds (reference uses cool grey, NOT warm cream) */
-  --cream: #F8FAFB;            /* page background — cool grey-white */
-  --cream-deep: #F1F4F6;       /* gradient end, sidebar header */
+  /* Warm neutral paper backgrounds (Fusion-V3 light) */
+  --cream: #F5F4F2;            /* page background — warm grey-white */
+  --cream-deep: #EFEDE8;       /* gradient end, sidebar header */
   --amber-accent: #D4A574;     /* package box amber, illustration accents */
 
   /* Neutrals */
-  --background: #F8FAFB;       /* cool grey page background */
-  --foreground: #0F172A;       /* near-black for headings (slate-900) */
+  --background: #F5F4F2;       /* Fusion-V3 light bg */
+  --foreground: #25221F;       /* Fusion-V3 light text */
 
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
+  --card-foreground: #25221F;
 
   --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
+  --popover-foreground: #25221F;
 
-  --primary: #0D3B3E;          /* deep teal-green */
+  --primary: #DC622F;          /* MW orange */
   --primary-foreground: #FFFFFF;
 
-  --secondary: #F1F4F6;        /* cool grey */
-  --secondary-foreground: #0D3B3E;
+  --secondary: #F5F2EE;        /* warm grey (Fusion panel2) */
+  --secondary-foreground: #B94A20;
 
-  --muted: #F1F4F6;
-  --muted-foreground: #6B7280; /* gray-500 */
+  --muted: #F5F2EE;
+  --muted-foreground: #6D6B68; /* Fusion-V3 light muted */
 
-  --accent: #ECFDF5;           /* light emerald tint */
-  --accent-foreground: #0D3B3E;
+  --accent: #FAE7DC;           /* soft orange tint */
+  --accent-foreground: #B94A20;
 
-  --destructive: #DC2626;      /* red-600 */
-  --success: #10B981;          /* emerald-500 */
-  --warning: #F59E0B;          /* amber-500 */
-  --info: #3B82F6;             /* blue-500 */
+  --destructive: #BA4040;      /* Fusion-V3 light red */
+  --success: #1E7951;          /* green reserved for success semantics ONLY */
+  --warning: #96610F;          /* Fusion-V3 light amber */
+  --info: #C2410C;             /* warm info (no blues in the MW palette) */
 
-  --border: #E5E7EB;           /* gray-200 */
-  --input: #F1F4F6;
-  --ring: #10B981;             /* emerald focus ring */
+  --border: #E2DED8;           /* Fusion-V3 light border */
+  --input: #E2DED8;
+  --ring: #DC622F;             /* MW orange focus ring */
 
-  /* Chart palette aligned with status semantics */
-  --chart-1: #0D3B3E;
-  --chart-2: #10B981;
-  --chart-3: #3B82F6;
-  --chart-4: #F59E0B;
-  --chart-5: #8B5CF6;
+  /* Chart palette — MW warm family + semantic green */
+  --chart-1: #DC622F;
+  --chart-2: #D4A574;
+  --chart-3: #B94A20;
+  --chart-4: #1E7951;
+  --chart-5: #6D6B68;
 
-  /* Sidebar — clean white with green accents */
+  /* Sidebar — clean white with MW orange accents */
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #0F172A;
-  --sidebar-primary: #0D3B3E;
+  --sidebar-foreground: #25221F;
+  --sidebar-primary: #DC622F;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #ECFDF5;
-  --sidebar-accent-foreground: #0D3B3E;
-  --sidebar-border: #E5E7EB;
-  --sidebar-ring: #10B981;
+  --sidebar-accent: #FAE7DC;
+  --sidebar-accent-foreground: #B94A20;
+  --sidebar-border: #E2DED8;
+  --sidebar-ring: #DC622F;
 }
 
 .dark {
-  --brand: #10B981;
-  --brand-deep: #0D3B3E;
-  --brand-soft: #A3D9A5;
-  --brand-mint: #A3D9A5;
-  --brand-emerald: #10B981;
+  /* ===== Dark theme — Fusion-V3 dark (#101113 family) + MW #FF8748 ===== */
+  --brand: #FF8748;
+  --brand-deep: #DC622F;
+  --brand-soft: #FFA26B;
+  --brand-mint: #FFD2B4;
+  --brand-emerald: #FFA26B;
 
-  --cream: #0F172A;
-  --cream-deep: #082A2C;
-  --amber-accent: #D4A574;
+  --cream: #101113;            /* Fusion-V3 dark bg */
+  --cream-deep: #151619;       /* Fusion-V3 dark side */
+  --amber-accent: #EDC27D;     /* Fusion-V3 dark amber */
 
-  --background: #082A2C;
-  --foreground: #F8FAFB;
+  --background: #101113;
+  --foreground: #F3F1EF;
 
-  --card: #0D3B3E;
-  --card-foreground: #F8FAFB;
+  --card: #191B1F;             /* Fusion-V3 dark panel */
+  --card-foreground: #F3F1EF;
 
-  --popover: #0D3B3E;
-  --popover-foreground: #F8FAFB;
+  --popover: #202226;          /* Fusion-V3 dark panel2 */
+  --popover-foreground: #F3F1EF;
 
-  --primary: #10B981;
-  --primary-foreground: #FFFFFF;
+  --primary: #FF8748;          /* MW bright orange */
+  --primary-foreground: #25150E; /* Fusion-V3 "on accent" dark brown */
 
-  --secondary: #143E40;
-  --secondary-foreground: #F8FAFB;
+  --secondary: #202226;
+  --secondary-foreground: #F3F1EF;
 
-  --muted: #143E40;
-  --muted-foreground: #9CA3AF;
+  --muted: #202226;
+  --muted-foreground: #A0A2AA; /* Fusion-V3 dark muted */
 
-  --accent: #143E40;
-  --accent-foreground: #A3D9A5;
+  --accent: #26211C;           /* warm dark tint for hover surfaces */
+  --accent-foreground: #FFA26B;
 
-  --destructive: #EF4444;
-  --success: #10B981;
-  --warning: #F59E0B;
-  --info: #3B82F6;
+  --destructive: #F29A9A;      /* Fusion-V3 dark red */
+  --success: #88D8AF;          /* green reserved for success semantics ONLY */
+  --warning: #EDC27D;          /* Fusion-V3 dark amber */
+  --info: #FFB27A;
 
-  --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.08);
-  --ring: #10B981;
+  --border: #303238;           /* Fusion-V3 dark border */
+  --input: #303238;
+  --ring: #FF8748;
 
-  --chart-1: #A3D9A5;
-  --chart-2: #10B981;
-  --chart-3: #3B82F6;
-  --chart-4: #F59E0B;
-  --chart-5: #EF4444;
+  --chart-1: #FF8748;
+  --chart-2: #EDC27D;
+  --chart-3: #DC622F;
+  --chart-4: #88D8AF;
+  --chart-5: #A0A2AA;
 
-  --sidebar: #0D3B3E;
-  --sidebar-foreground: #F8FAFB;
-  --sidebar-primary: #10B981;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #143E40;
-  --sidebar-accent-foreground: #A3D9A5;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #10B981;
+  --sidebar: #151619;          /* Fusion-V3 dark side */
+  --sidebar-foreground: #F3F1EF;
+  --sidebar-primary: #FF8748;
+  --sidebar-primary-foreground: #25150E;
+  --sidebar-accent: #26211C;
+  --sidebar-accent-foreground: #FFA26B;
+  --sidebar-border: #303238;
+  --sidebar-ring: #FF8748;
 }
 
 @layer base {
@@ -186,7 +237,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "ss01", "cv01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -202,22 +252,22 @@
 
 /* ===== Brand utility classes ===== */
 @layer utilities {
-  /* Gradients — deep teal-green hero backgrounds */
+  /* Gradients — MW warm-dark hero surfaces + orange accents */
   .bg-brand-gradient {
-    background: linear-gradient(135deg, #0D3B3E 0%, #082A2C 100%);
+    background: linear-gradient(135deg, #2b1a10 0%, #1b1410 52%, #121014 100%);
   }
   .bg-brand-gradient-soft {
-    background: linear-gradient(135deg, #0D3B3E 0%, #1F7A4E 100%);
+    background: linear-gradient(135deg, #ff8748 0%, #dc622f 100%);
   }
   .bg-brand-gradient-emerald {
-    background: linear-gradient(135deg, #0D3B3E 0%, #10B981 100%);
+    background: linear-gradient(135deg, #dc622f 0%, #8a3512 100%);
   }
-  /* Cool grey page gradient (replaces warm cream) */
+  /* Warm paper page gradient (theme-aware — follows --cream) */
   .bg-cream-gradient {
-    background: linear-gradient(180deg, #F8FAFB 0%, #F1F4F6 100%);
+    background: linear-gradient(180deg, var(--cream) 0%, var(--cream-deep) 100%);
   }
   .bg-mint-gradient {
-    background: linear-gradient(135deg, #A3D9A5 0%, #1F7A4E 100%);
+    background: linear-gradient(135deg, #ffd2b4 0%, #e8733d 100%);
   }
   /* Text helpers */
   .text-balance {
@@ -264,21 +314,21 @@
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
   }
-  /* Brand shadow — soft teal-green glow */
+  /* Brand shadows — soft warm MW glow (Fusion warm-tinted shadows) */
   .shadow-brand {
-    box-shadow: 0 4px 20px -2px rgba(13, 59, 62, 0.15);
+    box-shadow: 0 4px 20px -2px rgba(185, 74, 32, 0.16);
   }
   .shadow-brand-lg {
-    box-shadow: 0 10px 40px -4px rgba(13, 59, 62, 0.25);
+    box-shadow: 0 10px 40px -4px rgba(185, 74, 32, 0.28);
   }
   .shadow-emerald {
-    box-shadow: 0 8px 24px -4px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 8px 24px -4px rgba(255, 135, 72, 0.35);
   }
   .shadow-card-soft {
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 1px 3px rgba(52, 32, 21, 0.06), 0 1px 2px rgba(52, 32, 21, 0.04);
   }
   .shadow-card-hover {
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 12px rgba(52, 32, 21, 0.08), 0 2px 4px rgba(52, 32, 21, 0.05);
   }
   /* Mobile safe area */
   .safe-area-top {
@@ -326,8 +376,8 @@
 }
 
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-  50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 135, 72, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(255, 135, 72, 0); }
 }
 
 .animate-float {
@@ -389,13 +439,13 @@
   }
 }
 
-/* ===== Auth brand panel motion ===== */
+/* ===== Auth brand panel motion — MW warm dark + orange glows ===== */
 .auth-brand-panel {
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 18% 78%, rgba(16, 185, 129, 0.16), transparent 42%),
-    radial-gradient(ellipse at 86% 18%, rgba(163, 217, 165, 0.12), transparent 38%),
-    linear-gradient(135deg, #0D3B3E 0%, #082A2C 58%, #104B3D 100%);
+    radial-gradient(ellipse at 18% 78%, rgba(255, 135, 72, 0.15), transparent 42%),
+    radial-gradient(ellipse at 86% 18%, rgba(255, 194, 141, 0.10), transparent 38%),
+    linear-gradient(135deg, #2b1a10 0%, #1b1410 58%, #121014 100%);
 }
 
 .auth-wave-layer {
@@ -425,12 +475,12 @@
 }
 
 .auth-wave-one {
-  stroke: rgba(110, 231, 183, 0.24);
+  stroke: rgba(255, 162, 107, 0.24);
   animation: auth-wave-drift 15s ease-in-out infinite alternate;
 }
 
 .auth-wave-two {
-  stroke: rgba(163, 217, 165, 0.19);
+  stroke: rgba(255, 194, 141, 0.18);
   animation: auth-wave-drift 19s ease-in-out infinite alternate-reverse;
 }
 
@@ -455,14 +505,14 @@
 }
 
 
-/* Unified, clean emerald surfaces for auth, profile and dashboard promo. */
+/* Unified, clean MW warm surfaces for auth, profile and dashboard promo. */
 .brand-promo-surface,
 .profile-cover-surface {
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 84% 12%, rgba(16,185,129,.22), transparent 38%),
-    radial-gradient(ellipse at 8% 92%, rgba(163,217,165,.13), transparent 40%),
-    linear-gradient(118deg, #082A2C 0%, #0D3B3E 54%, #1F7A4E 100%);
+    radial-gradient(ellipse at 84% 12%, rgba(255,135,72,.22), transparent 38%),
+    radial-gradient(ellipse at 8% 92%, rgba(255,194,141,.13), transparent 40%),
+    linear-gradient(118deg, #121014 0%, #1b1410 54%, #3a1d0e 100%);
 }
 
 .brand-wave-surface {
@@ -493,11 +543,11 @@
 }
 
 .brand-wave-line-one {
-  stroke: rgba(110,231,183,.28);
+  stroke: rgba(255,135,72,.28);
   animation: auth-wave-drift 17s ease-in-out infinite alternate;
 }
 .brand-wave-line-two {
-  stroke: rgba(163,217,165,.2);
+  stroke: rgba(255,194,141,.2);
   animation: auth-wave-drift 21s ease-in-out infinite alternate-reverse;
 }
 .brand-wave-line-three {
@@ -518,12 +568,12 @@
 .brand-promo-glow-one {
   top: 8%;
   inset-inline-end: -8%;
-  background: rgba(16,185,129,.17);
+  background: rgba(255,135,72,.17);
 }
 .brand-promo-glow-two {
   bottom: -18%;
   inset-inline-start: -10%;
-  background: rgba(163,217,165,.12);
+  background: rgba(255,194,141,.12);
   animation-delay: -5s;
 }
 
@@ -535,3 +585,194 @@
 @media (prefers-reduced-motion: reduce) {
   .brand-wave-line, .brand-promo-glow { animation: none !important; }
 }
+
+/* ============================================================================
+   MASAR Fusion-V3 — Mobile-Only Polish for Dashboard + Bottom Nav
+   ----------------------------------------------------------------------------
+   EVERY rule below is scoped to (max-width: 1023px / 767px) so it NEVER
+   touches the laptop/desktop layout. Applies the reference V3 design language
+   to the mobile home screen and bottom navigation bar ONLY.
+   No data, no logic — pure visual refinement.
+   ============================================================================ */
+@media (max-width: 1023px) {
+  /* Dashboard content container: tighter, breathing rhythm between sections */
+  main[class*="pb-"] > div > div.space-y-6,
+  .max-w-7xl > div.space-y-6 {
+    gap: 0.875rem;
+  }
+
+  /* Generic cards on the home screen: softer V3 radius */
+  .space-y-6 > [class*="rounded"] {
+    border-radius: 1.125rem;
+  }
+}
+
+@media (max-width: 767px) {
+  /* ============ HERO BANNER ============ */
+  .space-y-6 > section[class*="rounded"] {
+    border-radius: 1.375rem;
+    overflow: hidden;
+  }
+  /* The wallet sub-card inside the hero */
+  .space-y-6 > section[class*="rounded"] > div > div > div[class*="rounded-2xl"] {
+    border-radius: 1.125rem;
+  }
+  /* Hero title closer to V3 (h1 ~ 26px on mobile) */
+  .space-y-6 > section[class*="rounded"] h2 {
+    font-size: 1.375rem;
+    line-height: 1.3;
+    letter-spacing: -0.5px;
+  }
+
+  /* ---- Hero CTA: full-width primary, ghost track stays inline ---- */
+  .masar-hero-cta {
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 3rem;
+    font-size: 0.8125rem;
+    border-radius: 0.875rem;
+  }
+  .masar-hero-track {
+    flex: 1 1 auto;
+    min-height: 2.5rem;
+  }
+
+  /* ============ STATS CARDS — 2×3 rounded tiles (non-circular) ============ */
+  /* The grid stays grid-cols-6; each card spans to form a 2×3 on mobile via
+     the per-tile layout already in the component. Here we just refine radii. */
+  .masar-stat-card {
+    border-radius: 0;
+  }
+  .grid.grid-cols-6 .masar-stat-card:nth-child(odd) {
+    /* tiles are laid out by the component; ensure no clip from the wrapper */
+    overflow: visible;
+  }
+
+  /* ============ QUICK ACTIONS — 4 primary tiles ============ */
+  .space-y-6 section [class*="grid-cols-4"] button {
+    border-radius: 1.0625rem;
+    transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .space-y-6 section [class*="grid-cols-4"] button:active {
+    transform: scale(0.97);
+  }
+  .space-y-6 section [class*="grid-cols-4"] button > div:first-child {
+    border-radius: 0.875rem;
+  }
+
+  /* ============ QUOTE TRIGGER (mobile button → bottom-sheet) ============ */
+  .masar-quote-trigger {
+    border-radius: 1.25rem;
+  }
+
+  /* ============ CUSTOM BOTTOM-SHEET (replaces Radix Dialog) ============ */
+  /* Scrim fades in; panel slides up from the bottom. No side transform, so
+     no glitch on RTL mobile. Anchored to the viewport bottom, full width. */
+  .masar-sheet-root {
+    animation: masar-sheet-fade-in 0.18s ease-out;
+  }
+  .masar-sheet-scrim {
+    animation: masar-sheet-scrim-in 0.18s ease-out;
+  }
+  .masar-sheet-panel {
+    animation: masar-sheet-slide-up 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    /* Respect the device safe-area at the bottom (home indicator) */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @keyframes masar-sheet-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes masar-sheet-scrim-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes masar-sheet-slide-up {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .masar-sheet-root,
+    .masar-sheet-scrim,
+    .masar-sheet-panel {
+      animation: none !important;
+    }
+  }
+
+  /* ============ FIRST-SHIPMENT BANNER ============ */
+  .masar-first-shipment {
+    box-shadow: 0 6px 20px -8px rgba(220, 98, 47, 0.35);
+  }
+  .masar-fsb-cta:active {
+    transform: scale(0.985);
+  }
+
+  /* ============ RECENT SHIPMENTS card ============ */
+  .space-y-6 .grid > div[class*="lg:col-span-2"] > [class*="rounded"] {
+    border-radius: 1.25rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+
+  /* ============ BRAND PROMO card ============ */
+  .space-y-6 .grid > div[class*="lg:col-span-1"] > div[class*="rounded-2xl"] {
+    border-radius: 1.25rem;
+  }
+
+  /* ============ MAIN content padding — room for the arched bottom nav ============ */
+  main[class*="pb-"] {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* ============ BOTTOM NAV — V3 arched, glassy, raised FAB ============ */
+  .masar-bottom-nav {
+    border-top-left-radius: 1.25rem;
+    border-top-right-radius: 1.25rem;
+    border-top: 1px solid hsl(var(--border));
+    background: color-mix(in srgb, hsl(var(--card)) 92%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: 0 -8px 24px -4px rgba(0, 0, 0, 0.12);
+    padding: 0.5rem 0.375rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .masar-bottom-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg,
+      transparent,
+      hsl(var(--border)) 18%,
+      hsl(var(--border)) 82%,
+      transparent);
+    pointer-events: none;
+  }
+  .masar-bottom-btn {
+    min-height: 2.75rem;
+    font-size: 0.625rem;
+    padding: 0.25rem 0;
+  }
+  .masar-bottom-btn svg {
+    transition: transform .18s ease;
+  }
+  .masar-bottom-btn:active svg {
+    transform: scale(0.92);
+  }
+  .masar-navplus {
+    margin-top: -1.75rem;
+  }
+}
+
+/* Very small phones (<420px) — keep everything readable */
+@media (max-width: 419px) {
+  .space-y-6 > section[class*="rounded"] h2 {
+    font-size: 1.25rem;
+  }
+  .masar-bottom-btn {
+    font-size: 0.5625rem;
+  }
+  .masar-hero-cta {
+    font-size: 0.75rem;
+  }
+}
+
+

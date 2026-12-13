@@ -124,7 +124,7 @@ export function CustomersPage() {
                 {t("customersPage.newCustomerBtn")}
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent aria-describedby={undefined}>
               <DialogHeader>
                 <DialogTitle>{t("customersPage.addCustomerTitle")}</DialogTitle>
               </DialogHeader>
@@ -272,7 +272,7 @@ function CustomerCard({
             type="button"
             onClick={onDelete}
             className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-            aria-label={t("customersPage.deleteCustomerAria")}
+            aria-label={`${t("common.delete")} — ${customer.name}`}
           >
             <Trash2 className="h-4 w-4" />
           </button>

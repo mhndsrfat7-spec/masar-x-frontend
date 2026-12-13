@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/i18n";
 
@@ -64,7 +64,6 @@ export function PhoneInput({
         <span className="text-sm font-semibold text-foreground" dir="ltr">
           +966
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
       </div>
       {/* Number input */}
       <input

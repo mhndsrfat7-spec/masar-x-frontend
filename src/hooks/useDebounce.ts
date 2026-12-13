@@ -53,21 +53,19 @@ export function usePagination<T>(
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
 
-  // Reset to page 1 if list shrinks (e.g., after a filter change)
-  useEffect(() => {
-    if (page > totalPages) setPage(1);
-  }, [page, totalPages]);
-
-  const start = (page - 1) * pageSize;
+  // Clamp the displayed page when filtering shrinks the list. Deriving this
+  // value avoids a render-after-effect state correction and empty-page flash.
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * pageSize;
   const paginated = items.slice(start, start + pageSize);
 
   return {
-    page,
+    page: currentPage,
     pageSize,
     totalPages,
     paginated,
-    hasNext: page < totalPages,
-    hasPrev: page > 1,
+    hasNext: currentPage < totalPages,
+    hasPrev: currentPage > 1,
     nextPage: () => setPage((p) => Math.min(p + 1, totalPages)),
     prevPage: () => setPage((p) => Math.max(p - 1, 1)),
     setPage,

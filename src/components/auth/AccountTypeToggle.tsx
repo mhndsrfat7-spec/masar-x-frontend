@@ -95,7 +95,7 @@ function SegmentedVariant({
             </span>
             <span>{opt.label}</span>
             {active && (
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-soft" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FFD2B4] animate-pulse-soft" />
             )}
           </button>
         );
@@ -105,8 +105,8 @@ function SegmentedVariant({
 }
 
 /* =============================== Cards ===============================
- * Matches brand reference: two large cards, active one with green border
- * (#689F38) + soft green background (#EFF5EA) + circular check badge.
+ * Matches brand reference: two large cards, active one with MW orange border
+ * (#DC622F) + soft orange background (#FAE7DC) + circular check badge.
  * ==================================================================== */
 function CardsVariant({
   value,
@@ -154,13 +154,13 @@ function CardsVariant({
               "group relative flex flex-col items-center gap-2 rounded-2xl border-2 p-5 text-center transition-all",
               active
                 ? "shadow-sm"
-                : "border-border bg-card hover:border-[#689F38]/40 hover:bg-muted/30"
+                : "border-border bg-card hover:border-[#DC622F]/40 hover:bg-muted/30"
             )}
             style={
               active
                 ? {
-                    borderColor: "#689F38",
-                    backgroundColor: "#EFF5EA",
+                    borderColor: "#DC622F",
+                    backgroundColor: "#FAE7DC",
                   }
                 : undefined
             }
@@ -169,7 +169,7 @@ function CardsVariant({
             {active && (
               <span
                 className="absolute top-2.5 end-2.5 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm"
-                style={{ backgroundColor: "#689F38" }}
+                style={{ backgroundColor: "#DC622F" }}
               >
                 <Check className="h-3 w-3" strokeWidth={3} />
               </span>
@@ -180,7 +180,7 @@ function CardsVariant({
                 "flex h-12 w-12 items-center justify-center rounded-xl transition-colors",
                 active ? "text-white" : "bg-muted text-muted-foreground group-hover:bg-primary/10"
               )}
-              style={active ? { backgroundColor: "#689F38" } : undefined}
+              style={active ? { backgroundColor: "#DC622F" } : undefined}
             >
               {opt.icon}
             </div>
@@ -189,7 +189,7 @@ function CardsVariant({
               <p
                 className={cn(
                   "text-sm font-bold",
-                  active ? "text-[#0F352E]" : "text-foreground"
+                  active ? "text-[#B94A20]" : "text-foreground"
                 )}
               >
                 {opt.label}

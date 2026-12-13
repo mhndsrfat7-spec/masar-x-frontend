@@ -179,7 +179,7 @@ export function BrandPromoCard() {
       {/* Top row: status badge + floating icon */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 px-2.5 py-0.5 lg:px-3 lg:py-1 text-[10px] lg:text-[11px] font-semibold text-white">
-          <ShieldCheck className="h-3 w-3 lg:h-3.5 lg:w-3.5 text-emerald-200 shrink-0" />
+          <ShieldCheck className="h-3 w-3 lg:h-3.5 lg:w-3.5 text-orange-200 shrink-0" />
           {t("dashboard.quickNav.promoBadge")}
         </span>
         <div className="flex h-7 w-7 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
@@ -190,8 +190,8 @@ export function BrandPromoCard() {
       {/* Center visual emblem — Laptop only (lg+) so mobile stays compact */}
       <div className="hidden lg:flex relative z-10 my-auto py-4 flex-col items-center justify-center text-center">
         <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-lg">
-          <Globe2 className="h-10 w-10 text-emerald-200" />
-          <span className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-md border border-white/30">
+          <Globe2 className="h-10 w-10 text-orange-200" />
+          <span className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-xl bg-[#FF8748] text-white shadow-md border border-white/30">
             <Truck className="h-4 w-4" />
           </span>
         </div>
@@ -214,10 +214,10 @@ export function BrandPromoCard() {
         </div>
         <button
           type="button"
-          onClick={() => navigate("create-shipment")}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald-300 text-[#082A2C] px-4 py-2 lg:px-5 lg:py-2.5 text-xs font-bold shadow-md hover:bg-emerald-200 transition-colors"
+          onClick={() => navigate("carriers")}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#FFA26B] text-[#25150E] px-4 py-2 lg:px-5 lg:py-2.5 text-xs font-bold shadow-md hover:bg-[#FFB27A] transition-colors"
         >
-          {t("dashboard.quickNav.promoCta")}
+          {t("dashboard.quickNav.availableCarriers")}
           <ArrowLeft className="h-3.5 w-3.5 rtl-flip" />
         </button>
       </div>

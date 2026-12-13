@@ -77,7 +77,18 @@ export function LoginForm() {
       toast.success(t("auth.errors.loginSuccess"));
     } catch (e) {
       const err = e as ApiClientError;
-      if (err.code === "OTP_REQUIRED") {
+      // The backend signals "password not set, verify via OTP" as a nested
+      // code: { error: { code: "AUTH_UNAUTHORIZED", details: { code: "OTP_REQUIRED" } } }.
+      // Some deployments may also return it top-level — support both shapes.
+      const nestedDetails =
+        err.details && typeof err.details === "object"
+          ? (err.details as Record<string, unknown>)
+          : undefined;
+      const nestedCode =
+        nestedDetails && typeof nestedDetails.code === "string"
+          ? nestedDetails.code
+          : undefined;
+      if (err.code === "OTP_REQUIRED" || nestedCode === "OTP_REQUIRED") {
         setOtpRequired(true);
         setError(null);
         toast.info(err.message || t("auth.errors.otpSentToast"));
@@ -293,15 +304,15 @@ export function LoginForm() {
         )}
 
         {isDemoMode() ? (
-          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 flex items-start gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600" />
+          <div className="rounded-lg bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
+            <ShieldCheck className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
             <span>
               <strong>{t("auth.demoLoginNoticeTitle")}</strong> {t("auth.demoLoginNoticeText")}
             </span>
           </div>
         ) : !otpRequired ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 flex items-start gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600" />
+          <div className="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10 px-3 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+            <ShieldCheck className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
             <span>
               {t("auth.realLoginFallbackNotice")}
             </span>

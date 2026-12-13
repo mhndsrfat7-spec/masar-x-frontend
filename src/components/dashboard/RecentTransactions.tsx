@@ -40,45 +40,45 @@ function visualFor(type: string | undefined, isIn: boolean): TxVisual {
     case "deposit":
       return {
         icon: TrendingUp,
-        bg: "bg-emerald-50",
-        color: "text-emerald-600",
-        amountColor: "text-emerald-600",
+        bg: "bg-emerald-50 dark:bg-emerald-500/10",
+        color: "text-emerald-600 dark:text-emerald-300",
+        amountColor: "text-emerald-600 dark:text-emerald-300",
       };
     case "shipment":
     case "fee":
       return {
         icon: Receipt,
-        bg: "bg-blue-50",
-        color: "text-blue-600",
-        amountColor: "text-red-600",
+        bg: "bg-blue-50 dark:bg-blue-500/10",
+        color: "text-blue-600 dark:text-blue-300",
+        amountColor: "text-red-600 dark:text-red-300",
       };
     case "refund":
       return {
         icon: ArrowDownLeft,
-        bg: "bg-purple-50",
-        color: "text-purple-600",
-        amountColor: "text-emerald-600",
+        bg: "bg-purple-50 dark:bg-purple-500/10",
+        color: "text-purple-600 dark:text-purple-300",
+        amountColor: "text-emerald-600 dark:text-emerald-300",
       };
     case "cod":
       return {
         icon: CreditCard,
-        bg: "bg-amber-50",
-        color: "text-amber-600",
-        amountColor: "text-emerald-600",
+        bg: "bg-amber-50 dark:bg-amber-500/10",
+        color: "text-amber-600 dark:text-amber-300",
+        amountColor: "text-emerald-600 dark:text-emerald-300",
       };
     default:
       return isIn
         ? {
             icon: ArrowDownLeft,
-            bg: "bg-emerald-50",
-            color: "text-emerald-600",
-            amountColor: "text-emerald-600",
+            bg: "bg-emerald-50 dark:bg-emerald-500/10",
+            color: "text-emerald-600 dark:text-emerald-300",
+            amountColor: "text-emerald-600 dark:text-emerald-300",
           }
         : {
             icon: ArrowUpRight,
-            bg: "bg-red-50",
-            color: "text-red-600",
-            amountColor: "text-red-600",
+            bg: "bg-red-50 dark:bg-red-500/10",
+            color: "text-red-600 dark:text-red-300",
+            amountColor: "text-red-600 dark:text-red-300",
           };
   }
 }
@@ -101,8 +101,8 @@ export function RecentTransactions({
         {/* Compact Header */}
         <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-teal-50 shrink-0">
-              <WalletIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-teal-600" />
+            <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-teal-50 dark:bg-teal-500/10 shrink-0">
+              <WalletIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-teal-600 dark:text-teal-300" />
             </div>
             <h3 className="text-sm sm:text-base font-bold text-foreground">
               {t("dashboard.recentTransactions.title")}

@@ -52,7 +52,12 @@ export function IntegrationsPage() {
     }
   }, [token, canManageIntegrations, filter, t]);
 
-  useEffect(() => { if (canManageIntegrations) void reload(); }, [reload, canManageIntegrations]);
+  useEffect(() => {
+    if (!canManageIntegrations) return;
+    let active = true;
+    queueMicrotask(() => { if (active) void reload(); });
+    return () => { active = false; };
+  }, [reload, canManageIntegrations]);
 
   const whatsappConnection = overview?.connections.find((item) => item.provider === "WHATSAPP");
   const filteredEvents = useMemo(() => events.filter((event) => filter === "all" || event.provider === filter), [events, filter]);
@@ -157,7 +162,7 @@ export function IntegrationsPage() {
       )}
 
       <Dialog open={!!eventDetails || eventLoading} onOpenChange={(open) => { if (!open) setEventDetails(null); }}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{t("integrationsPage.eventDetailsDialogTitle")}</DialogTitle></DialogHeader>{eventLoading ? <LoadingState message={t("integrationsPage.loadingEventDetails")} /> : eventDetails && <div className="space-y-3"><div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><Info label={t("integrationsPage.eventIdLabel")} value={eventDetails.id} ltr /><Info label={t("integrationsPage.eventTypeLabel")} value={eventDetails.eventType} ltr /><Info label={t("integrationsPage.providerLabel")} value={eventDetails.provider} /><Info label={t("integrationsPage.statusLabel")} value={eventDetails.status} /><Info label={t("integrationsPage.externalIdLabel")} value={eventDetails.externalId ?? t("common.none")} ltr /><Info label={t("integrationsPage.attemptCountLabel")} value={String(eventDetails.attemptCount ?? 0)} /></div><SafeJson title={t("integrationsPage.sanitizedPayloadTitle")} value={eventDetails.safePayload} /><SafeJson title={t("integrationsPage.sanitizedResponseTitle")} value={eventDetails.safeResponse} /></div>}</DialogContent>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" aria-describedby={undefined}><DialogHeader><DialogTitle>{t("integrationsPage.eventDetailsDialogTitle")}</DialogTitle></DialogHeader>{eventLoading ? <LoadingState message={t("integrationsPage.loadingEventDetails")} /> : eventDetails && <div className="space-y-3"><div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><Info label={t("integrationsPage.eventIdLabel")} value={eventDetails.id} ltr /><Info label={t("integrationsPage.eventTypeLabel")} value={eventDetails.eventType} ltr /><Info label={t("integrationsPage.providerLabel")} value={eventDetails.provider} /><Info label={t("integrationsPage.statusLabel")} value={eventDetails.status} /><Info label={t("integrationsPage.externalIdLabel")} value={eventDetails.externalId ?? t("common.none")} ltr /><Info label={t("integrationsPage.attemptCountLabel")} value={String(eventDetails.attemptCount ?? 0)} /></div><SafeJson title={t("integrationsPage.sanitizedPayloadTitle")} value={eventDetails.safePayload} /><SafeJson title={t("integrationsPage.sanitizedResponseTitle")} value={eventDetails.safeResponse} /></div>}</DialogContent>
       </Dialog>
     </div>
   );
