@@ -120,7 +120,7 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
   return (
     <div
       dir={dir}
-      className="grid grid-cols-3 gap-2.5 sm:gap-2.5 lg:grid-cols-6 lg:gap-3"
+      className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:grid-cols-6 lg:gap-3"
     >
       {items.map((it) => {
         const Icon = it.icon;
@@ -129,14 +129,16 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
             key={it.label}
             className={cn(
               "masar-stat-card overflow-hidden transition-all",
-              // Mobile: rounded tile with top accent strip (non-circular)
+              // Desktop (sm+): a real card surface
               "sm:border sm:bg-card sm:rounded-xl sm:shadow-card-soft sm:hover:shadow-card-hover sm:hover:-translate-y-0.5",
-              "border border-border bg-card rounded-2xl shadow-card-soft"
+              // Mobile: NO card surface on the wrapper — the inner tile IS the
+              // card. This avoids a "card inside a card" with double padding.
+              "border-0 bg-transparent shadow-none rounded-none sm:p-0"
             )}
           >
             <CardContent className="p-0 sm:p-3">
-              {/* ===== MOBILE TILE (hidden on sm+) ===== */}
-              <div className="sm:hidden relative flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-3 overflow-hidden">
+              {/* ===== MOBILE TILE (hidden on sm+) — this is the ONLY card on mobile ===== */}
+              <div className="sm:hidden relative flex h-full flex-col gap-1.5 rounded-xl border border-border bg-card p-2.5 overflow-hidden">
                 {/* Colored top accent strip */}
                 <span
                   className={cn(
@@ -148,11 +150,11 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
                 <div className="flex items-center justify-between mt-0.5">
                   <div
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-xl",
+                      "flex h-7 w-7 items-center justify-center rounded-lg",
                       it.bg
                     )}
                   >
-                    <Icon className={cn("h-4 w-4", it.color)} />
+                    <Icon className={cn("h-3.5 w-3.5", it.color)} />
                   </div>
                   <span
                     className={cn("h-1.5 w-1.5 rounded-full", it.accent)}
@@ -161,12 +163,12 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
                 </div>
                 <div>
                   {loading ? (
-                    <div className="shimmer h-5 w-14 rounded" />
+                    <div className="shimmer h-4 w-11 rounded" />
                   ) : (
                     <p
                       className={cn(
                         "font-extrabold text-foreground tabular-nums leading-tight",
-                        it.isMoney ? "text-base" : "text-2xl"
+                        it.isMoney ? "text-sm" : "text-lg"
                       )}
                       dir={it.isMoney ? "ltr" : undefined}
                     >
@@ -179,7 +181,7 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
                           )}
                     </p>
                   )}
-                  <p className="text-[11px] font-medium text-muted-foreground leading-tight mt-0.5">
+                  <p className="text-[10px] font-medium text-muted-foreground leading-tight mt-0.5">
                     {it.mobileLabel}
                   </p>
                 </div>

@@ -639,10 +639,10 @@
 
   /* ============ STATS CARDS — 2×3 rounded tiles on mobile ============ */
   /* The grid itself is grid-cols-3 on mobile (2 rows × 3 cols) and grid-cols-6
-     on desktop, set directly in the component. Here we just refine the tile
-     radius so the accent strip and inner chip look polished. */
+     on desktop, set directly in the component. Mobile tile is the ONLY card
+     surface (wrapper is transparent) — no "card inside a card". */
   .masar-stat-card {
-    border-radius: 1rem;
+    border-radius: 0.75rem;
   }
 
   /* ============ QUICK ACTIONS — 4 primary tiles ============ */
