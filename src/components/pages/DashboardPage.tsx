@@ -33,13 +33,11 @@ export function DashboardPage() {
         codPendingHal={wallet?.codPendingHal}
       />
 
-    {/* First-shipment guidance banner — mobile only, full-width */}
+      {/* First-shipment guidance banner — mobile only, full-width (ABOVE quick actions) */}
       <FirstShipmentBanner />
 
       {/* Quick services grid */}
       <QuickActions />
-
-      
 
       {/* Stats row — KPI cards */}
       <StatsCards stats={stats} loading={shipmentsLoading} />

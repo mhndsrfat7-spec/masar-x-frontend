@@ -33,12 +33,14 @@ interface StatItem {
 }
 
 /**
- * StatsCards — all 6 status cards arranged in a SINGLE sleek row (`grid-cols-6`)
- * on desktop, and a clean 2×3 grid of rounded tiles on mobile.
+ * StatsCards — 6 status cards arranged in a 2×3 grid (`grid-cols-3`) on
+ * mobile (two rows of three tiles) and a single sleek row (`grid-cols-6`) on
+ * desktop.
  *
- * Mobile tiles use a soft rounded surface with a colored top accent strip and a
- * square icon chip (no circles), matching the reference design language. All
- * values and labels are preserved exactly — only the visual treatment changes.
+ * Mobile tiles use a soft rounded surface with a colored top accent strip and
+ * a square icon chip (no circles), with comfortable spacing so the icons are
+ * never cramped. All values and labels are preserved exactly — only the visual
+ * treatment changes.
  */
 export function StatsCards({ stats, loading }: StatsCardsProps) {
   const { t, dir, locale } = useTranslation();
@@ -118,7 +120,7 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
   return (
     <div
       dir={dir}
-      className="grid grid-cols-6 gap-1.5 sm:gap-2.5 lg:gap-3"
+      className="grid grid-cols-3 gap-2.5 sm:gap-2.5 lg:grid-cols-6 lg:gap-3"
     >
       {items.map((it) => {
         const Icon = it.icon;
@@ -129,12 +131,12 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
               "masar-stat-card overflow-hidden transition-all",
               // Mobile: rounded tile with top accent strip (non-circular)
               "sm:border sm:bg-card sm:rounded-xl sm:shadow-card-soft sm:hover:shadow-card-hover sm:hover:-translate-y-0.5",
-              "border-0 bg-transparent shadow-none rounded-none"
+              "border border-border bg-card rounded-2xl shadow-card-soft"
             )}
           >
             <CardContent className="p-0 sm:p-3">
               {/* ===== MOBILE TILE (hidden on sm+) ===== */}
-              <div className="sm:hidden relative flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-2.5 overflow-hidden">
+              <div className="sm:hidden relative flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-3 overflow-hidden">
                 {/* Colored top accent strip */}
                 <span
                   className={cn(
@@ -143,28 +145,28 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
                   )}
                   aria-hidden="true"
                 />
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between mt-0.5">
                   <div
                     className={cn(
-                      "flex h-7 w-7 items-center justify-center rounded-lg",
+                      "flex h-9 w-9 items-center justify-center rounded-xl",
                       it.bg
                     )}
                   >
-                    <Icon className={cn("h-3.5 w-3.5", it.color)} />
+                    <Icon className={cn("h-4 w-4", it.color)} />
                   </div>
                   <span
                     className={cn("h-1.5 w-1.5 rounded-full", it.accent)}
                     aria-hidden="true"
                   />
                 </div>
-                <div className="mt-2">
+                <div>
                   {loading ? (
-                    <div className="shimmer h-4 w-12 rounded" />
+                    <div className="shimmer h-5 w-14 rounded" />
                   ) : (
                     <p
                       className={cn(
                         "font-extrabold text-foreground tabular-nums leading-tight",
-                        it.isMoney ? "text-base" : "text-xl"
+                        it.isMoney ? "text-base" : "text-2xl"
                       )}
                       dir={it.isMoney ? "ltr" : undefined}
                     >
@@ -177,7 +179,7 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
                           )}
                     </p>
                   )}
-                  <p className="text-[10px] font-medium text-muted-foreground leading-tight mt-0.5">
+                  <p className="text-[11px] font-medium text-muted-foreground leading-tight mt-0.5">
                     {it.mobileLabel}
                   </p>
                 </div>

@@ -637,15 +637,12 @@
     min-height: 2.5rem;
   }
 
-  /* ============ STATS CARDS — 2×3 rounded tiles (non-circular) ============ */
-  /* The grid stays grid-cols-6; each card spans to form a 2×3 on mobile via
-     the per-tile layout already in the component. Here we just refine radii. */
+  /* ============ STATS CARDS — 2×3 rounded tiles on mobile ============ */
+  /* The grid itself is grid-cols-3 on mobile (2 rows × 3 cols) and grid-cols-6
+     on desktop, set directly in the component. Here we just refine the tile
+     radius so the accent strip and inner chip look polished. */
   .masar-stat-card {
-    border-radius: 0;
-  }
-  .grid.grid-cols-6 .masar-stat-card:nth-child(odd) {
-    /* tiles are laid out by the component; ensure no clip from the wrapper */
-    overflow: visible;
+    border-radius: 1rem;
   }
 
   /* ============ QUICK ACTIONS — 4 primary tiles ============ */
