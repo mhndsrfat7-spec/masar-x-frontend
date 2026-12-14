@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": "Masar X frontend on Vercel. Backend stays on the user's own server (api.msarex.com).",
   "regions": ["fra1"],
   "functions": {
     "src/app/api/proxy/[...path]/route.ts": {
