@@ -116,7 +116,7 @@ function WizardStepper({
   return (
     <nav
       aria-label="Shipment wizard progress"
-      className="flex flex-1 items-start"
+      className="flex flex-1 min-w-0 items-start"
     >
       {titles.map((title, i) => {
         const n = (i + 1) as WizardStep;
@@ -1795,14 +1795,14 @@ export function CreateShipmentPage() {
                                 : "border-border hover:border-[var(--brand)]/40"
                             }`}
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm font-semibold">
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <span className="text-sm font-semibold min-w-0 truncate">
                                 {locale === "en"
                                   ? q.carrierNameEn ?? q.carrierName ?? q.carrierNameAr ?? t("dashboard.quoteWidget.carrierFallback")
                                   : q.carrierNameAr ?? q.carrierName ?? t("dashboard.quoteWidget.carrierFallback")}
                               </span>
                               <span
-                                className="text-base font-bold text-[var(--brand)]"
+                                className="text-base font-bold text-[var(--brand)] shrink-0"
                                 dir="ltr"
                               >
                                 {q.totalHal

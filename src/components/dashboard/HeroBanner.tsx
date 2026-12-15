@@ -84,7 +84,8 @@ export function HeroBanner({
             {t("dashboard.hero.description")}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          {/* Desktop action buttons — hidden on mobile (mobile row sits below the wallet card) */}
+          <div className="hidden lg:flex flex-wrap items-center gap-2 pt-1">
             <Button
               size="sm"
               className="masar-hero-cta h-9 sm:h-9 gap-1.5 rounded-full border-0 bg-[#FF8748] px-5 text-[12px] font-bold text-[#25150E] shadow-md transition-all hover:bg-[#FFA26B] hover:shadow-lg sm:text-xs lg:flex-none"
@@ -207,6 +208,29 @@ export function HeroBanner({
               {t("dashboard.hero.topupWallet")}
             </Button>
           </div>
+        </div>
+
+        {/* MOBILE-ONLY action row: below the wallet card, two buttons side by side.
+            Desktop keeps its buttons inside the intro column (left). */}
+        <div className="flex lg:hidden items-stretch gap-2.5 pt-1">
+          <Button
+            size="sm"
+            className="masar-hero-cta-mobile flex-1 min-w-0 h-10 gap-1.5 rounded-full border-0 bg-[#FF8748] px-4 text-[12px] font-bold text-[#25150E] shadow-md transition-all hover:bg-[#FFA26B] active:scale-[0.99]"
+            onClick={() => navigate("create-shipment")}
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t("dashboard.hero.startShipmentNow")}</span>
+            <ArrowLeft className="h-3.5 w-3.5 rtl-flip shrink-0" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="masar-hero-track-mobile flex-1 min-w-0 h-10 gap-1.5 rounded-full border-white/25 bg-white/[0.06] px-4 text-[11px] font-semibold text-white backdrop-blur-sm transition-all hover:border-white/45 hover:bg-white/[0.14] active:scale-[0.99]"
+            onClick={() => navigate("tracking")}
+          >
+            <Truck className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t("dashboard.hero.trackShipment")}</span>
+          </Button>
         </div>
       </div>
     </section>

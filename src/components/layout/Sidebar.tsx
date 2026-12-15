@@ -76,12 +76,16 @@ export interface TopbarProps {
  * Desktop (lg+):
  *   Start: Brand Logo (fixed, non-shrinking)
  *   Center: 5 concise main headings that open smoothly on mouse hover (with hover bridge)
- *   End: Quick "+ New Shipment" CTA | Search | Language Switcher | Notifications | Profile
+ *   End: Notifications | Profile
  *
  * Mobile (<lg):
- *   Hamburger Sheet | Page Title | Language Switcher | Notifications | Avatar | Logout
+ *   Hamburger Sheet | Brand Logo | Notifications
+ *
+ * NOTE: The dynamic page title, theme toggle and language switcher were moved
+ * OUT of the topbar to keep it calm and minimal. Theme + language now live in
+ * the Sidebar (mobile sheet) / desktop nav. Page titles remain in page content.
  */
-export function Topbar({ title, showMobileTitle = true }: TopbarProps) {
+export function Topbar(_: TopbarProps) {
   const route = useRouterStore((s) => s.route);
   const navigate = useRouterStore((s) => s.navigate);
   const { user } = useAuth();
@@ -315,12 +319,8 @@ export function Topbar({ title, showMobileTitle = true }: TopbarProps) {
           </button>
         </div>
 
-        {/* MOBILE PAGE TITLE (only visible below lg) */}
-        {showMobileTitle && (
-          <h1 className="lg:hidden flex-1 min-w-0 text-[13px] sm:text-base font-bold text-foreground truncate px-1 sm:px-2 text-start">
-            {title}
-          </h1>
-        )}
+        {/* MOBILE PAGE TITLE — removed by design (calm topbar).
+            Page headings now live only inside each page's content. */}
 
         {/* CENTER ZONE (Laptop/Desktop lg+ only): Flex-1 centered navigation that never overflows into side zones */}
         <nav
@@ -534,11 +534,8 @@ export function Topbar({ title, showMobileTitle = true }: TopbarProps) {
             </div>
           </div>
 
-          {/* Language Switcher — visible on BOTH Mobile (<lg) and Laptop/Desktop (lg+) */}
-          <LanguageSwitcher variant="topbar" className="h-8 gap-1 px-1.5 text-[10px] sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs" />
-
-          {/* Theme toggle — Light / Dark / System (next-themes) */}
-          <ThemeToggle />
+          {/* Theme toggle + Language switcher moved to the Sidebar (mobile sheet)
+              to keep the topbar minimal: only logo + notifications live here. */}
 
           {/* Notifications — dropdown with unread badge + Web Push enable */}
           <NotificationsDropdown />
@@ -653,6 +650,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
+
+      {/* Settings — Theme + Language (moved here from the topbar so the
+          topbar stays minimal: logo + notifications only). Uses the same
+          components/handlers/state as before — only the location changed. */}
+      <div className="border-t border-sidebar-border p-3 space-y-2">
+        <ThemeToggle variant="sidebar" />
+        <LanguageSwitcher variant="sidebar" />
+      </div>
 
       {/* Logout */}
       <div className="border-t border-sidebar-border p-3">

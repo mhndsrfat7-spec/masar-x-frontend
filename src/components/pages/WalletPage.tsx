@@ -917,7 +917,7 @@ export function WalletPage() {
                 {t("walletPage.topupWalletBtn")}
               </Button>
             </DialogTrigger>
-            <DialogContent aria-describedby={undefined} className="flex h-[94dvh] max-w-none flex-col gap-4 overflow-hidden rounded-xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:h-auto sm:max-w-lg sm:p-6">
+            <DialogContent aria-describedby={undefined} className="flex max-h-[88dvh] flex-col gap-4 overflow-hidden rounded-xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:p-6">
               <DialogHeader>
                 <DialogTitle>{t("walletPage.topupDialogTitle")}</DialogTitle>
               </DialogHeader>
